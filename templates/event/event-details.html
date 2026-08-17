@@ -61,10 +61,14 @@
     <!-- Right Column: Sidebar allocations -->
     <div class="col-lg-4">
         <!-- Resource placeholder -->
-        {% include 'event/partials/resources.html' %}
+        {% if request.user.is_staff %}
+            {% include 'event/partials/resources.html' %}
+        {% endif %}
 
         <!-- Budget placeholder -->
-        {% include 'event/partials/budget-summary.html' %}
+        {% if request.user.is_staff %}
+            {% include 'event/partials/budget-summary.html' %}
+        {% endif %}
 
         <!-- Corporate sponsors -->
         {% include 'event/partials/sponsor-card.html' %}
@@ -82,6 +86,147 @@
             if (rawText) {
                 renderDiv.innerHTML = marked.parse(rawText);
             }
+        }
+    });
+</script>
+
+<!-- ==================== SHARE EVENT MODAL ==================== -->
+<div class="modal fade" id="shareEventModal" tabindex="-1" aria-labelledby="shareEventModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 18px; overflow: hidden;">
+            <!-- Modal Header -->
+            <div class="modal-header border-0 px-4 pt-4 pb-3" style="background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%);">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="d-flex align-items-center justify-content-center rounded-circle bg-light bg-opacity-10" style="width: 42px; height: 42px;">
+                        <i class="bi bi-share-fill text-white fs-5"></i>
+                    </div>
+                    <div>
+                        <h5 class="modal-title fw-bold text-white mb-0" id="shareEventModalLabel">Share Event</h5>
+                        <p class="text-white mb-0 opacity-75" style="font-size: 0.78rem;">Invite others to register for this event</p>
+                    </div>
+                </div>
+                <button type="button" class="btn-close btn-close-white ms-auto shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="modal-body px-4 py-4 text-center">
+                <!-- QR Code Display -->
+                <div class="d-flex flex-column align-items-center mb-4">
+                    <div class="p-3 bg-white border rounded-4 shadow-sm mb-2" style="display: inline-block;">
+                        <canvas id="event-share-qr" width="200" height="200"></canvas>
+                    </div>
+                    <span class="text-muted extra-small"><i class="bi bi-camera me-1"></i>Scan with mobile camera to register</span>
+                </div>
+
+                <!-- Event Title & Link -->
+                <div class="text-start mb-4">
+                    <label class="form-label text-dark fw-bold small mb-2">Event Registration URL</label>
+                    <div class="input-group shadow-sm">
+                        <input type="text" id="eventShareUrlInput" class="form-control bg-light border-end-0 small py-2.5" readonly style="font-size: 0.85rem; border-top-left-radius: 10px; border-bottom-left-radius: 10px;">
+                        <button class="btn btn-dark px-3 fw-bold border-start-0" type="button" id="copyShareUrlBtn" style="border-top-right-radius: 10px; border-bottom-right-radius: 10px;">
+                            <i class="bi bi-clipboard me-1" id="copyIcon"></i><span id="copyBtnText">Copy</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Action Button: Download QR -->
+                <div class="d-grid gap-2">
+                    <button type="button" class="btn btn-primary py-2.5 fw-bold rounded-3 shadow-sm d-flex align-items-center justify-content-center gap-2" id="downloadQrBtn">
+                        <i class="bi bi-download"></i> Download QR Code (PNG)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="modal-footer border-0 px-4 pb-4 pt-0">
+                <button type="button" class="btn btn-light w-100 rounded-3 fw-bold py-2" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Dynamic client-side QR Code rendering library -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        // Construct the shareable registration URL
+        const shareUrl = window.location.origin + "{% url 'event_self_register' event.id %}";
+        
+        // Put the URL in the text input field
+        const urlInput = document.getElementById("eventShareUrlInput");
+        if (urlInput) {
+            urlInput.value = shareUrl;
+        }
+
+        // Initialize QRious QR Code
+        const qrCanvas = document.getElementById("event-share-qr");
+        let qr = null;
+        if (qrCanvas) {
+            qr = new QRious({
+                element: qrCanvas,
+                value: shareUrl,
+                size: 200,
+                level: 'H' // High error correction level for reliable scanning
+            });
+        }
+
+        // Copy Share URL logic
+        const copyBtn = document.getElementById("copyShareUrlBtn");
+        const copyIcon = document.getElementById("copyIcon");
+        const copyBtnText = document.getElementById("copyBtnText");
+
+        if (copyBtn && urlInput) {
+            copyBtn.addEventListener("click", function() {
+                urlInput.select();
+                urlInput.setSelectionRange(0, 99999); // For mobile devices
+                
+                navigator.clipboard.writeText(shareUrl).then(function() {
+                    // Success visual feedback
+                    copyBtn.classList.remove("btn-dark");
+                    copyBtn.classList.add("btn-success");
+                    if (copyIcon) {
+                        copyIcon.classList.remove("bi-clipboard");
+                        copyIcon.classList.add("bi-check2");
+                    }
+                    if (copyBtnText) {
+                        copyBtnText.textContent = "Copied!";
+                    }
+
+                    // Reset back to normal after 2 seconds
+                    setTimeout(function() {
+                        copyBtn.classList.remove("btn-success");
+                        copyBtn.classList.add("btn-dark");
+                        if (copyIcon) {
+                            copyIcon.classList.remove("bi-check2");
+                            copyIcon.classList.add("bi-clipboard");
+                        }
+                        if (copyBtnText) {
+                            copyBtnText.textContent = "Copy";
+                        }
+                    }, 2000);
+                }).catch(function(err) {
+                    console.error("Could not copy text: ", err);
+                });
+            });
+        }
+
+        // Download QR Code logic
+        const downloadBtn = document.getElementById("downloadQrBtn");
+        if (downloadBtn && qrCanvas) {
+            downloadBtn.addEventListener("click", function() {
+                // Get data URL from canvas
+                const dataUrl = qrCanvas.toDataURL("image/png");
+                
+                // Create temp link element and trigger download
+                const link = document.createElement("a");
+                // Sanitize file name from event name
+                const eventNameSafe = "{{ event.name|slugify }}".replace(/[^a-z0-9_-]/gi, '_');
+                link.download = `event_qr_${eventNameSafe || 'share'}.png`;
+                link.href = dataUrl;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            });
         }
     });
 </script>

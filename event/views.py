@@ -15,7 +15,9 @@ from django.http import JsonResponse, HttpResponse
 from django.utils import timezone
 from .utils import generate_ticket_qr, generate_ticket_pdf, generate_pdf_report
 import csv
+import json
 import logging
+import os
 
 logger = logging.getLogger('event')
 
@@ -129,9 +131,149 @@ def register_view(request):
 
     return render(request, 'authentication/register.html', {'form': form})
 
-# ==========================================================================
-# DASHBOARD & PROFILE
-# ==========================================================================
+def get_dashboard_ai_insights(is_staff=False):
+    # 1. Retrieve platform facts
+    total_events = Event.objects.count()
+    total_members = Member.objects.count()
+    completed_events = Event.objects.filter(status='Completed').count()
+    active_events = Event.objects.filter(status='Active').count()
+    
+    # Check registration loads
+    high_demand_events = []
+    for e in Event.objects.filter(status='Active'):
+        if e.max_participants > 0:
+            reg_count = e.members.count()
+            pct = (reg_count / e.max_participants) * 100
+            if pct >= 80:
+                high_demand_events.append({'name': e.name, 'pct': int(pct)})
+                
+    # Check budgets and expenses (only for staff users)
+    budget_alerts = []
+    if is_staff:
+        all_budgets = Budget.objects.filter(is_active=True)
+        for b in all_budgets:
+            expenses_sum = sum(b.expenses.values_list('amount', flat=True))
+            if expenses_sum > b.total_amount:
+                budget_alerts.append({
+                    'event': b.event.name,
+                    'budget': float(b.total_amount),
+                    'expenses': float(expenses_sum),
+                    'over_by': float(expenses_sum - b.total_amount)
+                })
+
+    # Try Gemini API for real-time natural language insight generation
+    api_key = os.environ.get('GEMINI_API_KEY')
+    if api_key:
+        try:
+            import google.generativeai as genai
+            genai.configure(api_key=api_key)
+            
+            role_description = "a platform data analyst" if is_staff else "a platform guide"
+            audience_note = (
+                "You are writing for administrators. You can include budget overshoots and administrative details." 
+                if is_staff else 
+                "You are writing for student/participant users. Do NOT mention budgets, financial records, expenses, or administrative vendor/sponsorship configurations. Focus on event categories, scheduling, and popular events."
+            )
+            
+            system_prompt = (
+                f"You are {role_description} for EventOS, an event management application.\n"
+                "Your task is to analyze the platform statistics provided and generate exactly 3 distinct, accurate, and actionable insights.\n"
+                f"{audience_note}\n"
+                "You must return the output ONLY as a valid JSON list of objects. Each object must have these keys:\n"
+                "- 'title': A short string representing the category.\n"
+                "- 'description': A one-sentence, specific description of the insight containing actual numbers/facts from the statistics.\n"
+                "- 'type': One of these strings: 'danger', 'warning', 'success', 'primary'. Choose based on urgency.\n\n"
+                "Do not output markdown code blocks or any other explanation, only raw JSON."
+            )
+            
+            stats_context = {
+                'total_events': total_events,
+                'total_members': total_members,
+                'active_events': active_events,
+                'completed_events': completed_events,
+                'high_demand_events_pct': high_demand_events,
+                'budget_overshoots': budget_alerts
+            }
+            
+            model = genai.GenerativeModel(
+                model_name='gemini-3.6-flash',
+                system_instruction=system_prompt
+            )
+            
+            response = model.generate_content(f"Generate 3 insights for these platform stats: {json.dumps(stats_context)}")
+            
+            # Clean up potential json block quotes
+            clean_text = response.text.strip()
+            if clean_text.startswith("```json"):
+                clean_text = clean_text[7:]
+            if clean_text.endswith("```"):
+                clean_text = clean_text[:-3]
+            clean_text = clean_text.strip()
+            
+            insights = json.loads(clean_text)
+            if isinstance(insights, list) and len(insights) >= 3:
+                return insights[:3]
+        except Exception as e:
+            logger.error("Failed to generate AI insights via Gemini: %s. Using local fallback.", str(e))
+            pass
+
+    # Fallback Local computation (extremely accurate to local db state!)
+    insights = []
+    
+    # Insight 1: Demand Alert or General Registry Info
+    if high_demand_events:
+        top_demand = max(high_demand_events, key=lambda x: x['pct'])
+        insights.append({
+            'title': 'High Registration Demand',
+            'description': f"Event '{top_demand['name']}' is at {top_demand['pct']}% capacity. Consider opening additional seating.",
+            'type': 'warning'
+        })
+    else:
+        insights.append({
+            'title': 'Registration Engagement',
+            'description': f"A total of {total_members} members are registered across {total_events} events, showing steady platform engagement.",
+            'type': 'success'
+        })
+        
+    # Insight 2: Financial Health Alert (Staff) or General Category Info (Participants)
+    if is_staff:
+        if budget_alerts:
+            top_overshoot = max(budget_alerts, key=lambda x: x['over_by'])
+            insights.append({
+                'title': 'Budget Overshoot Alert',
+                'description': f"Expenses for '{top_overshoot['event']}' exceeded the budget limit by ${top_overshoot['over_by']:.2f}.",
+                'type': 'danger'
+            })
+        else:
+            insights.append({
+                'title': 'Financial Stability',
+                'description': "All active event expenses are currently aligned within their planned budget allocations.",
+                'type': 'success'
+            })
+    else:
+        cat_count = Category.objects.filter(is_active=True).count()
+        insights.append({
+            'title': 'Diverse Categories',
+            'description': f"We have {cat_count} different categories of events active. Explore various learning and social meets today!",
+            'type': 'success'
+        })
+        
+    # Insight 3: Completion and Scheduling Info
+    if completed_events > 0:
+        pct_comp = int((completed_events / total_events) * 100) if total_events > 0 else 0
+        insights.append({
+            'title': 'Operational Health',
+            'description': f"Operational rate is solid with {completed_events} events ({pct_comp}%) successfully completed.",
+            'type': 'primary'
+        })
+    else:
+        insights.append({
+            'title': 'Operational Schedule',
+            'description': f"Currently tracking {active_events} active scheduled events on the operational calendar.",
+            'type': 'primary'
+        })
+        
+    return insights
 
 @login_required
 def dashboard_view(request):
@@ -163,6 +305,9 @@ def dashboard_view(request):
         Event.objects.filter(status='Pending').count()
     ]
     
+    # Generate live AI or offline insights (filtering based on permissions)
+    ai_insights = get_dashboard_ai_insights(is_staff=request.user.is_staff)
+    
     context = {
         'total_categories': total_categories,
         'total_events': total_events,
@@ -175,6 +320,7 @@ def dashboard_view(request):
         'chart_data': chart_data,
         'event_status_labels': event_status_labels,
         'event_status_data': event_status_data,
+        'ai_insights': ai_insights,
     }
     return render(request, 'dashboard/dashboard.html', context)
 
@@ -243,6 +389,8 @@ def profile_view(request):
 
 @login_required
 def category_list(request):
+    if not request.user.is_staff:
+        raise PermissionDenied("Only staff members can view categories.")
     categories = Category.objects.filter(is_active=True).order_by('-created_at')
     
     # Export Handling
@@ -299,6 +447,8 @@ def create_category(request):
 
 @login_required
 def category_details(request, pk):
+    if not request.user.is_staff:
+        raise PermissionDenied("Only staff members can view category details.")
     category = get_object_or_404(Category, pk=pk)
     associated_events = category.events.all()
     return render(request, 'category/category-details.html', {
@@ -1299,6 +1449,8 @@ def mark_messages_read(request, user_id):
 
 @login_required
 def venue_list(request):
+    if not request.user.is_staff:
+        raise PermissionDenied("Only staff members can view venues.")
     venues = Venue.objects.filter(is_active=True).order_by('name')
     
     # Export Handling
@@ -1341,6 +1493,8 @@ def venue_list(request):
 
 @login_required
 def venue_details(request, pk):
+    if not request.user.is_staff:
+        raise PermissionDenied("Only staff members can view venue details.")
     venue = get_object_or_404(Venue, pk=pk)
     associated_events = venue.events.all().order_by('start_date')
     return render(request, 'venue/venue_details.html', {
@@ -1396,6 +1550,8 @@ def delete_venue(request, pk):
 
 @login_required
 def resource_list(request):
+    if not request.user.is_staff:
+        raise PermissionDenied("Only staff members can view resources.")
     resources = Resource.objects.filter(is_active=True).order_by('name')
     from django.db.models import Sum
     for resource in resources:
@@ -1524,6 +1680,8 @@ def delete_allocation(request, pk):
 
 @login_required
 def sponsor_list(request):
+    if not request.user.is_staff:
+        raise PermissionDenied("Only staff members can view sponsors.")
     sponsors = Sponsor.objects.filter(is_active=True).order_by('name')
     
     # Export Handling
@@ -1615,6 +1773,8 @@ def delete_sponsor(request, pk):
 
 @login_required
 def vendor_list(request):
+    if not request.user.is_staff:
+        raise PermissionDenied("Only staff members can view vendors.")
     vendors = Vendor.objects.filter(is_active=True).order_by('name')
     
     # Export Handling
@@ -1699,6 +1859,8 @@ def delete_vendor(request, pk):
 
 @login_required
 def contract_list(request):
+    if not request.user.is_staff:
+        raise PermissionDenied("Only staff members can view contracts.")
     contracts = Contract.objects.all().select_related('vendor', 'event').order_by('-created_at')
     
     # Export Handling
@@ -1791,6 +1953,8 @@ def delete_contract(request, pk):
 
 @login_required
 def budget_list(request):
+    if not request.user.is_staff:
+        raise PermissionDenied("Only staff members can view budgets.")
     budgets = Budget.objects.all().select_related('event').order_by('event__start_date')
     from django.db.models import Sum
     for b in budgets:
@@ -1842,6 +2006,8 @@ def budget_list(request):
 
 @login_required
 def budget_details(request, pk):
+    if not request.user.is_staff:
+        raise PermissionDenied("Only staff members can view budget details.")
     budget = get_object_or_404(Budget, pk=pk)
     expenses = budget.expenses.all().order_by('-created_at')
     from django.db.models import Sum
@@ -2415,4 +2581,185 @@ def custom_403_view(request, exception=None):
 
 def custom_400_view(request, exception=None):
     return render(request, 'errors/400.html', status=400)
+
+
+# ==========================================================================
+# AI CHAT ASSISTANT
+# ==========================================================================
+
+@login_required
+def chat_assistant_api(request):
+    if request.method != 'POST':
+        return JsonResponse({'error': 'POST request required'}, status=400)
+    
+    try:
+        data = json.loads(request.body)
+        message = data.get('message', '').strip()
+        event_id = data.get('event_id')
+    except Exception:
+        return JsonResponse({'error': 'Invalid JSON body'}, status=400)
+        
+    if not message:
+        return JsonResponse({'response': "I didn't receive any message. How can I help you today?"})
+
+    user = request.user
+    
+    # Active registrations
+    registered_events = list(Member.objects.filter(user=user, status='Active').values_list('event__name', flat=True))
+    
+    # Upcoming events
+    upcoming_events = Event.objects.filter(is_active=True, status='Active')[:6]
+    upcoming_data = []
+    for e in upcoming_events:
+        upcoming_data.append({
+            'id': e.id,
+            'name': e.name,
+            'category': e.category.name if e.category else 'General',
+            'date': str(e.start_date),
+            'venue': e.venue.name if e.venue else 'TBD',
+            'seats': max(0, e.max_participants - e.members.count()) if e.max_participants else 'Unlimited'
+        })
+        
+    # Active focus event (if user is viewing an event details page)
+    focus_event_data = None
+    if event_id:
+        try:
+            curr_e = Event.objects.get(pk=event_id)
+            focus_event_data = {
+                'name': curr_e.name,
+                'description': curr_e.description,
+                'category': curr_e.category.name if curr_e.category else 'General',
+                'date': str(curr_e.start_date),
+                'time': f"{curr_e.start_time} - {curr_e.end_time}",
+                'venue': curr_e.venue.name if curr_e.venue else 'TBD',
+                'location': curr_e.venue.location if curr_e.venue else 'TBD'
+            }
+        except Event.DoesNotExist:
+            pass
+
+    # Check if Gemini API is available
+    api_key = os.environ.get('GEMINI_API_KEY')
+    if api_key:
+        try:
+            import google.generativeai as genai
+            genai.configure(api_key=api_key)
+            
+            system_prompt = (
+                "You are the EventOS Assistant, a helpful AI concierge for the EventOS Event Management Portal.\n"
+                f"The current user is: {user.username} (Email: {user.email}).\n"
+                f"User's active event registrations: {', '.join(registered_events) if registered_events else 'None'}.\n"
+                f"Platform's upcoming events: {json.dumps(upcoming_data)}.\n"
+            )
+            if focus_event_data:
+                system_prompt += f"The user is currently viewing details for this event: {json.dumps(focus_event_data)}.\n"
+                
+            system_prompt += (
+                "\nINSTRUCTIONS:\n"
+                "1. Answer questions concisely, professionally, and in a friendly conversational style.\n"
+                "2. ALWAYS recommend platform links where appropriate to help the user navigate.\n"
+                "   - For general event lists, suggest: `/event/`\n"
+                "   - For creating events, suggest: `/event/create/`\n"
+                "   - For calendar view, suggest: `/event/calendar/`\n"
+                "   - For tickets, suggest: `/tickets/`\n"
+                "   - For check-in (scanner), suggest: `/qr-scanner/`\n"
+                "   - For specific events, suggest: `/event/<id>/` or `/event/<id>/register/` for registration.\n"
+                "3. Format platform links in standard Markdown like: [Link Text](url). Do NOT include host/domain in links (e.g. `/event/1/` instead of `http://localhost:8000/event/1/`).\n"
+                "4. If asked about things outside of this event platform, gently redirect the conversation back to assisting with EventOS."
+            )
+            
+            model = genai.GenerativeModel(
+                model_name='gemini-3.6-flash',
+                system_instruction=system_prompt
+            )
+            
+            response = model.generate_content(message)
+            return JsonResponse({'response': response.text})
+        except Exception as e:
+            logger.error("Gemini API call failed: %s. Falling back to local assistant.", str(e))
+            pass
+
+    # Fallback: Local rule-based/keyword matching engine
+    fallback_text = get_local_fallback_response(message, user, registered_events, upcoming_data, focus_event_data, event_id)
+    return JsonResponse({'response': fallback_text})
+
+def get_local_fallback_response(message, user, registered_events, upcoming_data, focus_event_data, event_id=None):
+    msg = message.lower().strip()
+    
+    # Greeting intents
+    if any(greet in msg for greet in ['hi', 'hello', 'hey', 'greetings', 'yo']):
+        return (
+            f"Hello {user.first_name or user.username}! I am your EventOS Assistant.\n\n"
+            "I'm currently running in **Offline/Local Helper Mode**. I can help you with:\n"
+            "1. Listing upcoming events (try asking: **show upcoming events**)\n"
+            "2. Checking your registrations (try asking: **my registrations**)\n"
+            "3. Navigating the platform (try asking: **help**)\n\n"
+            "How can I assist you today?"
+        )
+        
+    # List upcoming events intent
+    if any(k in msg for k in ['upcoming', 'list event', 'show event', 'active event', 'all events', 'find event']):
+        if not upcoming_data:
+            return "There are no upcoming active events scheduled at the moment. You can [create an event here](/event/create/)."
+        
+        resp = "Here are the upcoming events on EventOS:\n\n"
+        for ev in upcoming_data:
+            resp += f"- **[{ev['name']}](/event/{ev['id']}/)** — {ev['date']} at {ev['venue']} ({ev['seats']} seats left)\n"
+        resp += "\nClick on any event name to view details and register!"
+        return resp
+        
+    # User's registrations intent
+    if any(k in msg for k in ['my registration', 'registered', 'my events', 'my ticket', 'my seat']):
+        if not registered_events:
+            return "You are not currently registered for any upcoming events. Explore [upcoming events here](/event/) and sign up!"
+        
+        resp = f"You are currently registered for the following events:\n\n"
+        for ev_name in registered_events:
+            ev_id = next((e['id'] for e in upcoming_data if e['name'] == ev_name), None)
+            if ev_id:
+                resp += f"- **[{ev_name}](/event/{ev_id}/)**\n"
+            else:
+                resp += f"- **{ev_name}**\n"
+        resp += "\nYou can view and download your registration tickets in your [Tickets Panel](/tickets/)."
+        return resp
+        
+    # Specific active event focus intent
+    if focus_event_data and any(k in msg for k in ['this event', 'current event', 'details', 'about', 'when', 'where', 'venue']):
+        return (
+            f"You are currently viewing **[{focus_event_data['name']}](/event/{event_id}/)**:\n\n"
+            f"- **Category:** {focus_event_data['category']}\n"
+            f"- **Date & Time:** {focus_event_data['date']} ({focus_event_data['time']})\n"
+            f"- **Venue:** {focus_event_data['venue']} ({focus_event_data['location']})\n"
+            f"- **Description:** {focus_event_data['description'][:200]}...\n\n"
+            f"If you are registered, you can access the [Group Chat](/events/{event_id}/chat/). If not, you can [Register Now](/event/{event_id}/register/)."
+        )
+        
+    # Help / Platform Navigation FAQ
+    if any(k in msg for k in ['help', 'faq', 'how do i', 'features', 'menu', 'options', 'qr', 'scan', 'checkin']):
+        return (
+            "Here are some helpful navigation links for EventOS:\n\n"
+            "- **Events Directory:** [Browse all events](/event/)\n"
+            "- **Create Event:** [Add a new event](/event/create/)\n"
+            "- **Calendar Dashboard:** [View scheduling grid](/event/calendar/)\n"
+            "- **Tickets:** [Your unique attendee entry tickets](/tickets/)\n"
+            "- **QR Check-in Scanner:** [Scan tickets at the venue gate](/qr-scanner/)\n"
+            "- **Group Chat:** [Message event participants](/messages/)\n\n"
+            "Ask me something like **'show upcoming events'** or **'my registrations'**!"
+        )
+
+    # Keyword search for specific event name
+    for ev in upcoming_data:
+        if ev['name'].lower() in msg:
+            return (
+                f"I found matching event details for **[{ev['name']}](/event/{ev['id']}/)**:\n\n"
+                f"- **Category:** {ev['category']}\n"
+                f"- **Date:** {ev['date']}\n"
+                f"- **Venue:** {ev['venue']}\n\n"
+                f"You can [view details and register here](/event/{ev['id']}/)."
+            )
+            
+    # Generic fallback
+    return (
+        "I'm not sure how to answer that in offline mode. "
+        "Try asking me to **'show upcoming events'**, **'my registrations'**, or type **'help'** for quick navigation links."
+    )
 

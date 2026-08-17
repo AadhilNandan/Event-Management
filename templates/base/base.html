@@ -283,9 +283,11 @@
                 <!-- Modal Body: FAQ Accordion -->
                 <div class="modal-body px-4 py-3" id="helpFaqBody">
 
+                    {% if request.user.is_staff %}
+                    <!-- ==================== ADMIN / STAFF FAQ ==================== -->
                     <!-- Section: Getting Started -->
                     <p class="text-uppercase fw-bold mb-2 help-section-label" style="font-size:0.7rem;letter-spacing:0.08em;">🚀 Getting Started</p>
-                    <div class="accordion accordion-flush mb-4" id="faqGettingStarted">
+                    <div class="accordion accordion-flush mb-4" id="faqGettingStartedAdmin">
 
                         <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
                             <h2 class="accordion-header">
@@ -330,7 +332,7 @@
 
                     <!-- Section: Events -->
                     <p class="text-uppercase fw-bold mb-2 help-section-label" style="font-size:0.7rem;letter-spacing:0.08em;">📅 Events</p>
-                    <div class="accordion accordion-flush mb-4" id="faqEvents">
+                    <div class="accordion accordion-flush mb-4" id="faqEventsAdmin">
 
                         <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
                             <h2 class="accordion-header">
@@ -375,7 +377,7 @@
 
                     <!-- Section: Members -->
                     <p class="text-uppercase fw-bold mb-2 help-section-label" style="font-size:0.7rem;letter-spacing:0.08em;">👥 Members</p>
-                    <div class="accordion accordion-flush mb-4" id="faqMembers">
+                    <div class="accordion accordion-flush mb-4" id="faqMembersAdmin">
 
                         <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
                             <h2 class="accordion-header">
@@ -407,7 +409,7 @@
 
                     <!-- Section: Venues -->
                     <p class="text-uppercase fw-bold mb-2 help-section-label" style="font-size:0.7rem;letter-spacing:0.08em;">📍 Venues</p>
-                    <div class="accordion accordion-flush mb-4" id="faqVenues">
+                    <div class="accordion accordion-flush mb-4" id="faqVenuesAdmin">
 
                         <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
                             <h2 class="accordion-header">
@@ -439,7 +441,7 @@
 
                     <!-- Section: Budget -->
                     <p class="text-uppercase fw-bold mb-2 help-section-label" style="font-size:0.7rem;letter-spacing:0.08em;">💰 Budget</p>
-                    <div class="accordion accordion-flush mb-4" id="faqBudget">
+                    <div class="accordion accordion-flush mb-4" id="faqBudgetAdmin">
 
                         <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
                             <h2 class="accordion-header">
@@ -471,7 +473,7 @@
 
                     <!-- Section: Vendors & Contracts -->
                     <p class="text-uppercase fw-bold mb-2 help-section-label" style="font-size:0.7rem;letter-spacing:0.08em;">🏪 Vendors &amp; Contracts</p>
-                    <div class="accordion accordion-flush mb-4" id="faqVendors">
+                    <div class="accordion accordion-flush mb-4" id="faqVendorsAdmin">
 
                         <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
                             <h2 class="accordion-header">
@@ -503,7 +505,7 @@
 
                     <!-- Section: Tickets & QR Check-in -->
                     <p class="text-uppercase fw-bold mb-2 help-section-label" style="font-size:0.7rem;letter-spacing:0.08em;">🎫 Tickets &amp; QR Check-in</p>
-                    <div class="accordion accordion-flush mb-4" id="faqTickets">
+                    <div class="accordion accordion-flush mb-4" id="faqTicketsAdmin">
 
                         <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
                             <h2 class="accordion-header">
@@ -548,7 +550,7 @@
 
                     <!-- Section: Resources -->
                     <p class="text-uppercase fw-bold mb-2 help-section-label" style="font-size:0.7rem;letter-spacing:0.08em;">📦 Resources</p>
-                    <div class="accordion accordion-flush mb-4" id="faqResources">
+                    <div class="accordion accordion-flush mb-4" id="faqResourcesAdmin">
 
                         <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
                             <h2 class="accordion-header">
@@ -564,6 +566,130 @@
                         </div>
 
                     </div>
+                    {% else %}
+                    <!-- ==================== PARTICIPANT / STUDENT FAQ ==================== -->
+                    <!-- Section: Getting Started -->
+                    <p class="text-uppercase fw-bold mb-2 help-section-label" style="font-size:0.7rem;letter-spacing:0.08em;">🚀 Getting Started</p>
+                    <div class="accordion accordion-flush mb-4" id="faqGettingStartedUser">
+
+                        <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faqUser1" style="font-size:0.875rem;">
+                                    How do I log in to the system?
+                                </button>
+                            </h2>
+                            <div id="faqUser1" class="accordion-collapse collapse">
+                                <div class="accordion-body text-muted" style="font-size:0.85rem;">
+                                    Navigate to the <strong>Login page</strong> and enter your username and password. If you don't have an account, click <em>Register</em> to create one. After successful login you will be redirected to the Dashboard.
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faqUser2" style="font-size:0.875rem;">
+                                    I forgot my password. How do I reset it?
+                                </button>
+                            </h2>
+                            <div id="faqUser2" class="accordion-collapse collapse">
+                                <div class="accordion-body text-muted" style="font-size:0.85rem;">
+                                    On the Login page, click <strong>Forgot Password</strong>. Enter your registered email address and follow the instructions sent to your inbox to reset your password.
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faqUser3" style="font-size:0.875rem;">
+                                    How do I update my profile photo or personal details?
+                                </button>
+                            </h2>
+                            <div id="faqUser3" class="accordion-collapse collapse">
+                                <div class="accordion-body text-muted" style="font-size:0.85rem;">
+                                    Click your avatar in the top-right corner and select <strong>Profile</strong>. From there you can upload a profile photo, update your name, email, phone number, and bio. Click <em>Save Changes</em> when done.
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Section: Events -->
+                    <p class="text-uppercase fw-bold mb-2 help-section-label" style="font-size:0.7rem;letter-spacing:0.08em;">📅 Events &amp; Registration</p>
+                    <div class="accordion accordion-flush mb-4" id="faqEventsUser">
+
+                        <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faqUser4" style="font-size:0.875rem;">
+                                    How do I register for an event?
+                                </button>
+                            </h2>
+                            <div id="faqUser4" class="accordion-collapse collapse">
+                                <div class="accordion-body text-muted" style="font-size:0.85rem;">
+                                    Go to the <strong>Events Schedule</strong> in the sidebar. Click on any event card to view the details page, and click the <strong>Register for Event</strong> button. Once registered, a ticket QR code will be generated for you.
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faqUser5" style="font-size:0.875rem;">
+                                    Can I cancel my registration for an event?
+                                </button>
+                            </h2>
+                            <div id="faqUser5" class="accordion-collapse collapse">
+                                <div class="accordion-body text-muted" style="font-size:0.85rem;">
+                                    Yes, if you can no longer attend, please contact the event organizer directly using the details provided on the event details page to request cancellation.
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faqUser6" style="font-size:0.875rem;">
+                                    How do I share an event with friends?
+                                </button>
+                            </h2>
+                            <div id="faqUser6" class="accordion-collapse collapse">
+                                <div class="accordion-body text-muted" style="font-size:0.85rem;">
+                                    On any event detail page, click the <strong>Share</strong> button. This opens a modal containing the registration link which you can copy, and a QR code flyer which you can download as an image.
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Section: My Tickets -->
+                    <p class="text-uppercase fw-bold mb-2 help-section-label" style="font-size:0.7rem;letter-spacing:0.08em;">🎫 My Tickets &amp; Check-in</p>
+                    <div class="accordion accordion-flush mb-4" id="faqTicketsUser">
+
+                        <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faqUser7" style="font-size:0.875rem;">
+                                    Where can I find my event tickets?
+                                </button>
+                            </h2>
+                            <div id="faqUser7" class="accordion-collapse collapse">
+                                <div class="accordion-body text-muted" style="font-size:0.85rem;">
+                                    Click on <strong>My Tickets</strong> in the sidebar. You will see a list of all your registered events. Click on any ticket row to view the ticket details and display your entry QR code.
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faqUser8" style="font-size:0.875rem;">
+                                    How do I check in at the event entrance?
+                                </button>
+                            </h2>
+                            <div id="faqUser8" class="accordion-collapse collapse">
+                                <div class="accordion-body text-muted" style="font-size:0.85rem;">
+                                    Open your ticket QR code on your mobile device under <em>My Tickets</em> and present it to the event coordinators at the entrance. They will scan your code to confirm your registration and mark you as checked-in.
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                    {% endif %}
 
                     <!-- Section: Chat -->
                     <p class="text-uppercase fw-bold mb-2 help-section-label" style="font-size:0.7rem;letter-spacing:0.08em;">💬 Chat</p>
@@ -572,25 +698,12 @@
                         <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
                             <h2 class="accordion-header">
                                 <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq19" style="font-size:0.875rem;">
-                                    How do I message another team member?
+                                    How do I use the AI Chatbot Assistant?
                                 </button>
                             </h2>
                             <div id="faq19" class="accordion-collapse collapse">
                                 <div class="accordion-body text-muted" style="font-size:0.85rem;">
-                                    Open the <strong>Chat</strong> section from the sidebar. You'll see a list of team members on the left. Click on a member's name to open the conversation and type your message in the input box at the bottom.
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
-                            <h2 class="accordion-header">
-                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq20" style="font-size:0.875rem;">
-                                    My messages are not being sent. What should I check?
-                                </button>
-                            </h2>
-                            <div id="faq20" class="accordion-collapse collapse">
-                                <div class="accordion-body text-muted" style="font-size:0.85rem;">
-                                    Ensure you have a stable <strong>internet connection</strong>. If the issue persists, try refreshing the page. The chat system requires WebSocket support — make sure your browser is up to date (Chrome, Firefox, Edge recommended).
+                                    Click the floating chat bubble in the bottom-right corner of the screen to open the assistant. You can ask it to find upcoming events, show your active registrations, or help you navigate the platform.
                                 </div>
                             </div>
                         </div>
@@ -622,7 +735,7 @@
                             </h2>
                             <div id="faq22" class="accordion-collapse collapse">
                                 <div class="accordion-body text-muted" style="font-size:0.85rem;">
-                                    Press <strong>Ctrl + K</strong> (or <strong>Cmd + K</strong> on Mac) anywhere in the app to open the Command Palette. Type the name of any section (e.g. "events", "budget", "venues") to jump there instantly. Press <em>Esc</em> to close.
+                                    Press <strong>Ctrl + K</strong> (or <strong>Cmd + K</strong> on Mac) anywhere in the app to open the Command Palette. Type the name of any page (e.g. "events", "tickets", "profile") to jump there instantly. Press <em>Esc</em> to close.
                                 </div>
                             </div>
                         </div>
@@ -821,6 +934,477 @@
             this.classList.remove('active');
         }
     });
+    </script>
+
+    <!-- ==================== FLOATING AI CHATBOT ==================== -->
+    <div class="chatbot-wrapper">
+        <!-- Chat Toggle Button (FAB) -->
+        <button id="chatbotToggle" class="chatbot-fab shadow-lg">
+            <i class="bi bi-chat-dots-fill text-white" id="chatbotToggleIcon"></i>
+        </button>
+
+        <!-- Chat Container -->
+        <div id="chatbotContainer" class="card border-0 shadow-lg">
+            <!-- Header -->
+            <div class="card-header border-0 d-flex align-items-center justify-content-between">
+                <div class="d-flex align-items-center gap-2">
+                    <div class="position-relative">
+                        <div class="d-flex align-items-center justify-content-center rounded-circle robot-icon-wrapper">
+                            <i class="bi bi-robot text-white fs-5"></i>
+                        </div>
+                        <span class="position-absolute bottom-0 end-0 bg-success border border-white rounded-circle status-dot status-dot-pulse"></span>
+                    </div>
+                    <div>
+                        <h6 class="text-white fw-bold mb-0 chatbot-title">EventOS Assistant</h6>
+                        <span class="text-white opacity-75 chatbot-subtitle">AI Chatbot is online</span>
+                    </div>
+                </div>
+                <button type="button" class="btn-close btn-close-white shadow-none" id="chatbotClose"></button>
+            </div>
+
+            <!-- Messages Log -->
+            <div class="card-body" id="chatbotMessages">
+                <!-- Welcome Message -->
+                <div class="d-flex align-items-start gap-2 max-w-85 bot-message-row">
+                    <div class="bot-icon-small">
+                        <i class="bi bi-robot"></i>
+                    </div>
+                    <div class="bot-msg-bubble">
+                        Hello! I am your EventOS Assistant. How can I help you find events, check registrations, or navigate the platform today?
+                    </div>
+                </div>
+            </div>
+
+            <!-- Input Area -->
+            <div class="card-footer bg-white border-top">
+                <form id="chatbotForm" class="d-flex gap-2 align-items-center mb-0">
+                    <input type="text" id="chatbotInput" class="form-control" placeholder="Ask a question..." autocomplete="off">
+                    <button type="submit" class="btn btn-dark chatbot-send-btn">
+                        <i class="bi bi-send-fill text-white"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chatbot Styles -->
+    <style>
+        .chatbot-wrapper {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 1060;
+            font-family: inherit;
+        }
+        .chatbot-fab {
+            width: 56px;
+            height: 56px;
+            background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%);
+            border: none;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.3s;
+            box-shadow: 0 8px 30px rgba(15, 23, 42, 0.25);
+            cursor: pointer;
+        }
+        .chatbot-fab:hover {
+            transform: scale(1.08);
+            box-shadow: 0 10px 35px rgba(15, 23, 42, 0.35);
+        }
+        .chatbot-fab i {
+            font-size: 1.35rem;
+            transition: transform 0.3s ease;
+        }
+        #chatbotContainer {
+            position: absolute;
+            bottom: 70px;
+            right: 0;
+            width: 360px;
+            height: 500px;
+            border-radius: 18px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            opacity: 0;
+            transform: translateY(25px) scale(0.95);
+            pointer-events: none;
+            visibility: hidden;
+            transition: opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1), transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.3s;
+            background: #ffffff;
+            box-shadow: 0 15px 40px rgba(15, 23, 42, 0.15) !important;
+        }
+        #chatbotContainer.active {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            pointer-events: auto;
+            visibility: visible;
+        }
+        #chatbotContainer .card-header {
+            background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%);
+            padding: 14px 20px;
+        }
+        .robot-icon-wrapper {
+            width: 38px;
+            height: 38px;
+            background: rgba(255, 255, 255, 0.1);
+        }
+        .status-dot {
+            width: 8px;
+            height: 8px;
+        }
+        @keyframes pulse-green {
+            0% { box-shadow: 0 0 0 0 rgba(40, 167, 69, 0.7); }
+            70% { box-shadow: 0 0 0 6px rgba(40, 167, 69, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(40, 167, 69, 0); }
+        }
+        .status-dot-pulse {
+            animation: pulse-green 2s infinite;
+        }
+        .chatbot-title {
+            font-size: 0.9rem;
+        }
+        .chatbot-subtitle {
+            font-size: 0.7rem;
+        }
+        #chatbotClose {
+            font-size: 0.75rem;
+        }
+        #chatbotMessages {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            padding: 20px;
+            overflow-y: auto;
+            background: #f8fafc;
+        }
+        /* Custom scrollbar */
+        #chatbotMessages::-webkit-scrollbar {
+            width: 6px;
+        }
+        #chatbotMessages::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        #chatbotMessages::-webkit-scrollbar-thumb {
+            background-color: rgba(15, 23, 42, 0.12);
+            border-radius: 10px;
+        }
+        #chatbotMessages::-webkit-scrollbar-thumb:hover {
+            background-color: rgba(15, 23, 42, 0.25);
+        }
+        .chatbot-wrapper .max-w-85 {
+            max-width: 85%;
+        }
+        /* Message Bubbles */
+        .user-message-row {
+            align-self: flex-end;
+            margin-left: 15%;
+        }
+        .user-msg-bubble {
+            padding: 10px 14px;
+            background: #0f172a;
+            color: #ffffff;
+            border-radius: 14px 14px 2px 14px;
+            font-size: 0.85rem;
+            line-height: 1.4;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+            text-align: left;
+            word-break: break-word;
+        }
+        .bot-message-row {
+            align-self: flex-start;
+            margin-right: 15%;
+        }
+        .bot-icon-small {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            background: #0f172a;
+            color: #ffffff;
+            width: 28px;
+            height: 28px;
+            flex-shrink: 0;
+        }
+        .bot-icon-small i {
+            font-size: 0.8rem;
+        }
+        .bot-msg-bubble {
+            padding: 10px 14px;
+            background: #ffffff;
+            color: #334155;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px 14px 14px 2px;
+            font-size: 0.85rem;
+            line-height: 1.4;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+            text-align: left;
+            word-break: break-word;
+        }
+        .bot-msg-bubble li {
+            margin-bottom: 4px;
+            line-height: 1.45;
+        }
+        .bot-msg-bubble code {
+            background: #f1f5f9;
+            color: #0f172a;
+            padding: 2px 5px;
+            border-radius: 4px;
+            font-size: 0.85em;
+            font-family: monospace;
+        }
+        /* Custom typing indicator styling */
+        .typing-bubble {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 12px 16px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px 14px 14px 2px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+        }
+        .typing-dot {
+            width: 6px;
+            height: 6px;
+            background: #94a3b8;
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        .typing-dot:nth-child(3) { animation-delay: 0s; }
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0.3); }
+            40% { transform: scale(1.0); }
+        }
+        /* Footer & Input Box */
+        #chatbotContainer .card-footer {
+            background-color: #ffffff;
+            border-top: 1px solid #f1f5f9;
+            padding: 12px 16px;
+        }
+        #chatbotInput {
+            border-radius: 22px;
+            font-size: 0.85rem;
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            padding: 8px 16px;
+            transition: border-color 0.2s, background-color 0.2s;
+        }
+        #chatbotInput:focus {
+            background-color: #ffffff;
+            border-color: #94a3b8;
+        }
+        .chatbot-send-btn {
+            width: 36px;
+            height: 36px;
+            background: #0f172a;
+            border: none;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: transform 0.2s, background-color 0.2s;
+        }
+        .chatbot-send-btn:hover {
+            background: #1e293b;
+            transform: scale(1.05);
+        }
+        .chatbot-send-btn i {
+            font-size: 0.9rem;
+        }
+    </style>
+
+    <!-- Chatbot Script -->
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            const toggle = document.getElementById("chatbotToggle");
+            const toggleIcon = document.getElementById("chatbotToggleIcon");
+            const container = document.getElementById("chatbotContainer");
+            const closeBtn = document.getElementById("chatbotClose");
+            const form = document.getElementById("chatbotForm");
+            const input = document.getElementById("chatbotInput");
+            const messagesLog = document.getElementById("chatbotMessages");
+
+            // Safe fetch event ID context from page scope if available
+            const currentEventId = "{{ event.id|default:'' }}";
+
+            // Open/Close toggle
+            toggle.addEventListener("click", function() {
+                if (!container.classList.contains("active")) {
+                    // Open
+                    container.classList.add("active");
+                    toggleIcon.className = "bi bi-x-lg text-white fs-4";
+                    input.focus();
+                } else {
+                    // Close
+                    closeChat();
+                }
+            });
+
+            closeBtn.addEventListener("click", closeChat);
+
+            function closeChat() {
+                container.classList.remove("active");
+                toggleIcon.className = "bi bi-chat-dots-fill text-white fs-4";
+            }
+
+            // Submit handler
+            form.addEventListener("submit", function(e) {
+                e.preventDefault();
+                const text = input.value.trim();
+                if (!text) return;
+
+                // 1. Add User Message to Log
+                addUserMessage(text);
+                input.value = "";
+
+                // 2. Show Typing Indicator
+                const loader = showTypingIndicator();
+
+                // 3. Post to backend
+                fetch("{% url 'chat_assistant_api' %}", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-CSRFToken": getCsrfToken()
+                    },
+                    body: JSON.stringify({
+                        message: text,
+                        event_id: currentEventId ? parseInt(currentEventId) : null
+                    })
+                })
+                .then(res => res.json())
+                .then(data => {
+                    // Remove Typing Indicator
+                    loader.remove();
+
+                    // Render bot response
+                    if (data.response) {
+                        addBotMessage(data.response);
+                    } else if (data.error) {
+                        addBotMessage("Sorry, I encountered an error: " + data.error);
+                    } else {
+                        addBotMessage("Sorry, I couldn't get a proper response from the assistant.");
+                    }
+                })
+                .catch(err => {
+                    loader.remove();
+                    console.error("Error communicating with AI Chatbot:", err);
+                    addBotMessage("Failed to connect to the assistant. Please check your network connection.");
+                });
+            });
+
+            function getCsrfToken() {
+                // Read from cookie
+                let cookieValue = null;
+                const name = 'csrftoken';
+                if (document.cookie && document.cookie !== '') {
+                    const cookies = document.cookie.split(';');
+                    for (let i = 0; i < cookies.length; i++) {
+                        const cookie = cookies[i].trim();
+                        if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                            break;
+                        }
+                    }
+                }
+                // Fallback to input if exists
+                if (!cookieValue) {
+                    const csrfInput = document.querySelector('[name=csrfmiddlewaretoken]');
+                    if (csrfInput) cookieValue = csrfInput.value;
+                }
+                return cookieValue;
+            }
+
+            function addUserMessage(text) {
+                const bubble = document.createElement("div");
+                bubble.className = "d-flex flex-column align-items-end max-w-85 user-message-row";
+                
+                const contentDiv = document.createElement("div");
+                contentDiv.className = "user-msg-bubble";
+                contentDiv.textContent = text;
+                
+                bubble.appendChild(contentDiv);
+                messagesLog.appendChild(bubble);
+                scrollToBottom();
+            }
+
+            function addBotMessage(rawText) {
+                const bubble = document.createElement("div");
+                bubble.className = "d-flex align-items-start gap-2 max-w-85 bot-message-row";
+
+                const iconBg = document.createElement("div");
+                iconBg.className = "bot-icon-small";
+                iconBg.innerHTML = '<i class="bi bi-robot"></i>';
+
+                const contentDiv = document.createElement("div");
+                contentDiv.className = "bot-msg-bubble";
+                contentDiv.innerHTML = formatMarkdown(rawText);
+
+                bubble.appendChild(iconBg);
+                bubble.appendChild(contentDiv);
+                messagesLog.appendChild(bubble);
+                scrollToBottom();
+            }
+
+            function showTypingIndicator() {
+                const bubble = document.createElement("div");
+                bubble.className = "d-flex align-items-start gap-2 max-w-85 bot-message-row";
+                bubble.id = "typingIndicator";
+
+                const iconBg = document.createElement("div");
+                iconBg.className = "bot-icon-small";
+                iconBg.innerHTML = '<i class="bi bi-robot"></i>';
+
+                const loader = document.createElement("div");
+                loader.className = "typing-bubble";
+                loader.innerHTML = `
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                `;
+
+                bubble.appendChild(iconBg);
+                bubble.appendChild(loader);
+                messagesLog.appendChild(bubble);
+                scrollToBottom();
+                return bubble;
+            }
+
+            function formatMarkdown(text) {
+                // Escape HTML characters
+                let escaped = text
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;");
+
+                // 1. Bold: **text** -> <strong>text</strong>
+                escaped = escaped.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+
+                // 2. Inline Code: `code` -> <code>code</code>
+                escaped = escaped.replace(/`([^`]+)`/g, '<code>$1</code>');
+
+                // 3. Bullet points: \n- item -> \n<li class="ms-3">item</li>
+                escaped = escaped.replace(/(?:^|\n)-\s+([^\n]+)/g, '<li class="ms-3">$1</li>');
+
+                // 4. Links: [text](url) -> <a href="$2" class="text-primary fw-semibold text-decoration-none">$1</a>
+                escaped = escaped.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" class="text-primary fw-semibold text-decoration-none">$1</a>');
+
+                // 5. Replace newlines with breaks
+                escaped = escaped.replace(/\n/g, '<br>');
+
+                return escaped;
+            }
+
+            function scrollToBottom() {
+                messagesLog.scrollTop = messagesLog.scrollHeight;
+            }
+        });
     </script>
     
     {% block extra_js %}{% endblock %}

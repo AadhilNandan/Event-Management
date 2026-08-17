@@ -139,5 +139,6 @@ urlpatterns = [
     path('search/', views.global_search, name='global_search'),
     # Profile Preferences API
     path('api/profile/preferences/', views.update_preferences_api, name='update_preferences_api'),
+    path('api/chat-assistant/', views.chat_assistant_api, name='chat_assistant_api'),
     path('', include(router.urls)),
 ]
