@@ -104,6 +104,17 @@ Lastly, appreciation is expressed to peers, friends, and family members who prov
     *   12.6 Reports & Unified Export Framework
     *   12.7 Contact Management Module
     *   12.8 Profile Management Module
+    *   12.9 Venue & Resource Allocation Module
+    *   12.10 Sponsor Registry Module
+    *   12.11 Scannable QR Ticket Registration & Webcam Scanner Module
+    *   12.12 Vendor & Legal Contracts Module
+    *   12.13 Budget & Expense Tracking Module
+    *   12.14 RESTful APIs Module
+    *   12.15 Celery Background Notification Engine
+    *   12.16 Shareable Event Flyers & QR Code Module
+    *   12.17 Hybrid AI Chatbot Assistant Module
+    *   12.18 Real-Time AI Insights Module
+    *   12.19 Role-Specific Help & FAQ Module
 13. **Workflow**
     *   13.1 High-Level User Flow
     *   13.2 Workflow Process Details
@@ -140,21 +151,22 @@ Lastly, appreciation is expressed to peers, friends, and family members who prov
 | v3.0    | July 20, 2026        | Phase 1 integration: Venues capacity tracking, Sponsors, and User Profile profiles |
 | v4.0    | July 30, 2026        | Production hardening: CSRF lock, soft deletes, query optimizations, custom errors |
 | v5.0    | August 05, 2026      | Export framework: ReportLab paginated PDF and Excel BOM-compatible CSV |
+| v6.0    | August 17, 2026      | Share QR code modal, Hybrid Gemini AI Chatbot, role-filtered AI Insights, role-based FAQ, and security restrictions |
 
 ### 4.2 Project Statistics
 
 Below is a quantitative summary of the codebase size, database structures, templates, APIs, and testing capabilities:
 
-*   **Python Code Files:** 28
-*   **HTML Templates:** 82
-*   **CSS Style Lines:** 4,200+
-*   **JavaScript Lines:** 2,650+
+*   **Python Code Files:** 29
+*   **HTML Templates:** 83
+*   **CSS Style Lines:** 4,400+
+*   **JavaScript Lines:** 2,900+
 *   **Database Models:** 18
 *   **CRUD View Modules:** 11
-*   **REST API Endpoints:** 15+
-*   **Automated Unit Tests:** 54
+*   **REST API Endpoints:** 16+
+*   **Automated Unit Tests:** 60+
 *   **CSV/PDF Export Modules:** 11
-*   **Development Span:** 45 Days
+*   **Development Span:** 57 Days
 
 ---
 
@@ -873,6 +885,33 @@ This section outlines the business modules implemented within the application.
 *   **Processing:** Celery executes email builds and SMTP dispatches asynchronously.
 *   **Output:** Dispatched HTML/Text email messages.
 
+### 12.16 Shareable Event Flyers & QR Code Module
+*   **Purpose:** Renders registration URL QR codes for offline promotion and flyer printing.
+*   **Workflow:** Clicking the share button opens the modal, drawing a high-contrast QR code client-side, enabling PNG downloads and clipboards.
+*   **Input:** Current event registration URL.
+*   **Processing:** Uses `QRious.js` to draw vector pixels dynamically on an HTML5 Canvas element.
+*   **Output:** Click-to-copy URL link and PNG flyer image.
+
+### 12.17 Hybrid AI Chatbot Assistant Module
+*   **Purpose:** Provides automated support, registration lookup, and search operations.
+*   **Workflow:** User sends queries in chat. The backend parses database summaries and retrieves Gemini answers (or falls back to keyword matching).
+*   **Input:** User text query, context state (user registration counts, upcoming schedule).
+*   **Processing:** Uses `gemini-3.6-flash` (via google-generativeai API) or local python fallback parser.
+*   **Output:** Interactive HTML chat bubbles with functional navigation links.
+
+### 12.18 Real-Time AI Insights Module
+*   **Purpose:** Audits event stats, capacity warnings, and budget health.
+*   **Workflow:** Runs data counts on dashboard load and sends the data context to Gemini or local fallbacks.
+*   **Input:** Database statistics context.
+*   **Processing:** Redacts budget overruns for non-staff users and prompt-directs Gemini to output structured JSON insights.
+*   **Output:** Three urgency-colored warning blocks displayed in the insights feed.
+
+### 12.19 Role-Specific Help & FAQ Module
+*   **Purpose:** Tailors help questions to user access scopes.
+*   **Workflow:** Toggles help modal sections dynamically based on authentication.
+*   **Processing:** Hides logistics details (venues, budgets, resources) for participants, while displaying administrative guides to organizers.
+*   **Output:** Access-clean accordion lists.
+
 ---
 
 ## 13. WORKFLOW
@@ -1053,6 +1092,24 @@ This section outlines the operational features of the Event Management System.
 *   **Description:** Implements responsive design adjustments, including hiding search bars on viewports < 768px, aligning floating alert overlays, and applying CSS transitions for smooth, bidirectional sidebar collapsing.
 *   **Purpose:** Optimizes layouts for mobile viewports (down to 375px width).
 *   **Benefits:** Provides a clean visual experience across all screen sizes.
+*   **Current Status:** Completed.
+
+#### 12. Shareable Event Flyers & QR Code Modal
+*   **Description:** Allows users to generate event registration flyers with client-side QR Codes using `QRious.js` to copy urls or download PNG files.
+*   **Purpose:** Promotes events and streamlines sharing.
+*   **Benefits:** Facilitates offline-to-online registration.
+*   **Current Status:** Completed.
+
+#### 13. Hybrid AI Chatbot Assistant & Role-Filtered AI Insights
+*   **Description:** Implements `gemini-3.6-flash` support for chat queries and dashboard insights, with a zero-cost local python fallback matching engine. Insights and metrics are filtered to redact budget details for participants.
+*   **Purpose:** Interactive help and analytics.
+*   **Benefits:** Cost-saving, intelligent guidance, and role-based data security.
+*   **Current Status:** Completed.
+
+#### 14. Role-Specific Help & FAQ Modal
+*   **Description:** Displays tailored Help & FAQ modal dialogs for admins vs participants.
+*   **Purpose:** Cleans up dashboard clutter for students.
+*   **Benefits:** Keeps the participant experience simple and secure.
 *   **Current Status:** Completed.
 
 ---
