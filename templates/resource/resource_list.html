@@ -55,45 +55,60 @@
     </div>
     {% for resource in resources %}
         <div class="col-md-6 col-lg-4">
-            <div class="card-aether-white h-100 d-flex flex-column justify-content-between">
+            <div class="card border-0 rounded-4 shadow-sm bg-white h-100 d-flex flex-column justify-content-between overflow-hidden">
                 <div>
-                    <!-- Type Badge & Available Badge -->
-                    <div class="d-flex align-items-center justify-content-between mb-3">
-                        <span class="badge bg-light text-dark border rounded-pill px-3 py-1 extra-small fw-semibold">
-                            <i class="bi bi-tag me-1 text-primary"></i> {{ resource.resource_type }}
-                        </span>
-                        <span class="badge {% if resource.available_count == 0 %}bg-danger-subtle text-danger{% else %}bg-success-subtle text-success{% endif %} rounded-pill px-2.5 py-1 extra-small fw-bold">
-                            {{ resource.available_count }} Left
-                        </span>
-                    </div>
-                    
-                    <h5 class="fw-extrabold text-dark mb-1">{{ resource.name }}</h5>
-                    <p class="text-muted extra-small mb-3">
-                        <i class="bi bi-box me-1"></i>Total Stock: <strong>{{ resource.total_quantity }} units</strong>
-                    </p>
-
-                    <!-- Metrics Container -->
-                    <div class="row g-2 mb-3 p-3 rounded-4" style="background-color: var(--bs-tertiary-bg, #F8FAFC); border: 1px solid var(--bs-border-color, #F1F5F9);">
-                        <div class="col-6">
-                            <span class="text-muted extra-small d-block fw-bold text-uppercase">Total Quantity</span>
-                            <h5 class="fw-extrabold text-dark mb-0">{{ resource.total_quantity }}</h5>
+                    <!-- Resource Image Header -->
+                    <div class="position-relative" style="height: 160px; background: #f1f5f9;">
+                        {% if resource.image %}
+                            <img src="{{ resource.image.url }}" class="w-100 h-100 object-fit-cover" alt="{{ resource.name }}">
+                        {% else %}
+                            <div class="w-100 h-100 d-flex align-items-center justify-content-center bg-light text-muted">
+                                <i class="bi bi-box-seam fs-1 text-secondary" style="opacity: 0.35;"></i>
+                            </div>
+                        {% endif %}
+                        <div class="position-absolute top-0 end-0 p-3">
+                            <span class="badge {% if resource.available_count == 0 %}bg-danger text-white{% else %}bg-success text-white{% endif %} rounded-pill px-3 py-1.5 extra-small fw-bold shadow-sm">
+                                {{ resource.available_count }} Left
+                            </span>
                         </div>
-                        <div class="col-6 text-end">
-                            <span class="text-muted extra-small d-block fw-bold text-uppercase">Available</span>
-                            <h5 class="fw-extrabold mb-0 {% if resource.available_count == 0 %}text-danger{% else %}text-success{% endif %}">
-                                {{ resource.available_count }}
-                            </h5>
+                    </div>
+
+                    <div class="p-4">
+                        <!-- Type Badge -->
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <span class="badge bg-light text-dark border rounded-pill px-3 py-1 extra-small fw-semibold">
+                                <i class="bi bi-tag me-1 text-primary"></i> {{ resource.resource_type }}
+                            </span>
+                        </div>
+                        
+                        <h5 class="fw-extrabold text-dark mb-1">{{ resource.name }}</h5>
+                        <p class="text-muted extra-small mb-3">
+                            <i class="bi bi-box me-1"></i>Total Stock: <strong>{{ resource.total_quantity }} units</strong>
+                        </p>
+
+                        <!-- Metrics Container -->
+                        <div class="row g-2 mb-0 p-3 rounded-4" style="background-color: var(--bs-tertiary-bg, #F8FAFC); border: 1px solid var(--bs-border-color, #F1F5F9);">
+                            <div class="col-6">
+                                <span class="text-muted extra-small d-block fw-bold text-uppercase">Total Quantity</span>
+                                <h5 class="fw-extrabold text-dark mb-0">{{ resource.total_quantity }}</h5>
+                            </div>
+                            <div class="col-6 text-end">
+                                <span class="text-muted extra-small d-block fw-bold text-uppercase">Available</span>
+                                <h5 class="fw-extrabold mb-0 {% if resource.available_count == 0 %}text-danger{% else %}text-success{% endif %}">
+                                    {{ resource.available_count }}
+                                </h5>
+                            </div>
                         </div>
                     </div>
                 </div>
 
                 <!-- Footer Actions -->
                 {% if request.user.is_staff %}
-                <div class="d-flex align-items-center justify-content-end gap-2 pt-3 border-top mt-3">
-                    <a href="{% url 'edit_resource' resource.id %}" class="btn btn-sm btn-light rounded-circle text-primary" style="width: 32px; height: 32px;" title="Edit Resource">
+                <div class="d-flex align-items-center justify-content-end gap-2 px-4 pb-4 pt-0">
+                    <a href="{% url 'edit_resource' resource.id %}" class="btn btn-sm btn-light rounded-circle text-primary border" style="width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center;" title="Edit Resource">
                         <i class="bi bi-pencil"></i>
                     </a>
-                    <a href="{% url 'delete_resource' resource.id %}" class="btn btn-sm btn-light rounded-circle text-danger" style="width: 32px; height: 32px;" title="Delete Resource">
+                    <a href="{% url 'delete_resource' resource.id %}" class="btn btn-sm btn-light rounded-circle text-danger border" style="width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center;" title="Delete Resource">
                         <i class="bi bi-trash"></i>
                     </a>
                 </div>
@@ -135,7 +150,18 @@
             <tbody>
                 {% for resource in resources %}
                     <tr class="border-bottom-0">
-                        <td class="py-3 fw-bold text-dark">{{ resource.name }}</td>
+                        <td class="py-3 fw-bold text-dark">
+                            <div class="d-flex align-items-center gap-2">
+                                {% if resource.image %}
+                                    <img src="{{ resource.image.url }}" class="rounded-3 object-fit-cover shadow-sm" style="width: 38px; height: 38px;" alt="{{ resource.name }}">
+                                {% else %}
+                                    <div class="bg-light border rounded-3 d-flex align-items-center justify-content-center text-muted" style="width: 38px; height: 38px;">
+                                        <i class="bi bi-box-seam"></i>
+                                    </div>
+                                {% endif %}
+                                <span>{{ resource.name }}</span>
+                            </div>
+                        </td>
                         <td class="py-3">
                             <span class="badge bg-light text-dark border rounded-pill px-3 py-1 extra-small fw-semibold">
                                 {{ resource.resource_type }}

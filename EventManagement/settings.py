@@ -210,7 +210,8 @@ CELERY_TIMEZONE = 'UTC'
 
 # Eager setting executes background tasks synchronously inside the main process
 # for local testing, avoiding the need for a running Redis broker server.
-CELERY_TASK_ALWAYS_EAGER = os.environ.get('CELERY_TASK_ALWAYS_EAGER', 'True').lower() == 'true'
+# Set to False (or via env) to use a real Celery worker for async execution.
+CELERY_TASK_ALWAYS_EAGER = os.environ.get('CELERY_TASK_ALWAYS_EAGER', 'False').lower() == 'true'
 
 # Django Logging Configuration
 LOGGING = {

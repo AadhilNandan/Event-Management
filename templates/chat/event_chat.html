@@ -50,7 +50,7 @@
         <div class="chat-messages-container" id="chatMessages">
             {% for msg in messages_list %}
                 {% if msg.sender == request.user %}
-                    <div class="chat-message-wrapper outgoing mb-2 ms-auto" style="max-width:75%;">
+                    <div class="chat-message-wrapper outgoing mb-2 ms-auto" data-msg-id="{{ msg.id }}" style="max-width:75%;">
                         <div>
                             <div class="d-flex align-items-baseline justify-content-end gap-2 mb-1">
                                 <span class="chat-msg-time">{{ msg.created_at|date:"g:i A" }}</span>
@@ -61,7 +61,7 @@
                         </div>
                     </div>
                 {% else %}
-                    <div class="chat-message-wrapper incoming mb-2 d-flex align-items-start gap-2" style="max-width:75%;">
+                    <div class="chat-message-wrapper incoming mb-2 d-flex align-items-start gap-2" data-msg-id="{{ msg.id }}" style="max-width:75%;">
                         {% if msg.sender.profile.profile_photo %}
                             <img src="{{ msg.sender.profile.profile_photo.url }}"
                                  class="chat-msg-avatar flex-shrink-0" style="object-fit:cover;padding:0;" alt="{{ msg.sender.username }}">
@@ -85,7 +85,7 @@
                     </div>
                 {% endif %}
             {% empty %}
-                <div class="text-center text-muted py-5 w-100 my-auto">
+                <div class="text-center text-muted py-5 w-100 my-auto" id="emptyChatPlaceholder">
                     <i class="bi bi-chat-text-fill display-4 d-block mb-3 opacity-30"></i>
                     No messages in this channel yet — start the conversation!
                 </div>
@@ -94,11 +94,11 @@
 
         <!-- Input -->
         <div class="chat-input-area">
-            <form action="{% url 'send_event_message' event.id %}" method="post" class="chat-input-form">
+            <form action="{% url 'send_event_message' event.id %}" method="post" class="chat-input-form" id="eventChatForm">
                 {% csrf_token %}
-                <input type="text" name="content" class="chat-input-field"
-                       placeholder="Message the group..." required autocomplete="off" autofocus>
-                <button type="submit" class="btn btn-dark rounded-circle d-flex align-items-center justify-content-center"
+                <input type="text" name="content" id="chatInputField" class="chat-input-field"
+                       placeholder="Message the group..." maxlength="2000" required autocomplete="off" autofocus>
+                <button type="submit" id="chatSendBtn" class="btn btn-dark rounded-circle d-flex align-items-center justify-content-center"
                         style="width:42px;height:42px;flex-shrink:0;">
                     <i class="bi bi-send-fill"></i>
                 </button>
@@ -109,8 +109,194 @@
 
 <script>
 document.addEventListener("DOMContentLoaded", function () {
-    var c = document.getElementById("chatMessages");
-    if (c) c.scrollTop = c.scrollHeight;
+    const chatContainer = document.getElementById("chatMessages");
+    const chatForm = document.getElementById("eventChatForm");
+    const chatInput = document.getElementById("chatInputField");
+    const pollingUrl = "{% url 'get_event_chat_messages' event.id %}";
+
+    // Track the highest message ID in DOM
+    let lastMsgId = 0;
+    const existingMsgs = chatContainer.querySelectorAll("[data-msg-id]");
+    existingMsgs.forEach(el => {
+        const id = parseInt(el.getAttribute("data-msg-id"), 10);
+        if (id > lastMsgId) lastMsgId = id;
+    });
+
+    // Scroll to bottom helper
+    function scrollToBottom(force = false) {
+        if (!chatContainer) return;
+        const isNearBottom = (chatContainer.scrollHeight - chatContainer.scrollTop - chatContainer.clientHeight) < 150;
+        if (force || isNearBottom) {
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+    }
+
+    // Initial scroll to bottom on load
+    scrollToBottom(true);
+
+    // Build DOM node for a message safely without innerHTML injection
+    function createMessageElement(msg) {
+        const wrapper = document.createElement("div");
+        wrapper.setAttribute("data-msg-id", msg.id);
+
+        if (msg.is_self) {
+            wrapper.className = "chat-message-wrapper outgoing mb-2 ms-auto";
+            wrapper.style.maxWidth = "75%";
+
+            const innerDiv = document.createElement("div");
+            const headerDiv = document.createElement("div");
+            headerDiv.className = "d-flex align-items-baseline justify-content-end gap-2 mb-1";
+
+            const timeSpan = document.createElement("span");
+            timeSpan.className = "chat-msg-time";
+            timeSpan.textContent = msg.time_str;
+            headerDiv.appendChild(timeSpan);
+
+            const bubble = document.createElement("div");
+            bubble.className = "chat-message-bubble text-start";
+            bubble.style.cssText = "background:#18181B;color:#fff;border-radius:16px;border-bottom-right-radius:4px;white-space:pre-wrap;word-break:break-word;";
+            bubble.textContent = msg.content;
+
+            innerDiv.appendChild(headerDiv);
+            innerDiv.appendChild(bubble);
+            wrapper.appendChild(innerDiv);
+        } else {
+            wrapper.className = "chat-message-wrapper incoming mb-2 d-flex align-items-start gap-2";
+            wrapper.style.maxWidth = "75%";
+
+            let avatar;
+            if (msg.photo_url) {
+                avatar = document.createElement("img");
+                avatar.src = msg.photo_url;
+                avatar.className = "chat-msg-avatar flex-shrink-0";
+                avatar.style.cssText = "object-fit:cover;padding:0;";
+                avatar.alt = msg.sender_username;
+            } else {
+                avatar = document.createElement("div");
+                avatar.className = "chat-msg-avatar flex-shrink-0";
+                avatar.textContent = (msg.sender_username || "U").slice(0, 1).toUpperCase();
+            }
+            wrapper.appendChild(avatar);
+
+            const contentDiv = document.createElement("div");
+            const headerDiv = document.createElement("div");
+            headerDiv.className = "d-flex align-items-baseline gap-2 mb-1";
+
+            const nameSpan = document.createElement("span");
+            nameSpan.className = "fw-bold";
+            nameSpan.style.cssText = "font-size:0.85rem;color:#1e293b;";
+            nameSpan.textContent = msg.sender_username;
+            headerDiv.appendChild(nameSpan);
+
+            if (msg.sender_role) {
+                const roleBadge = document.createElement("span");
+                roleBadge.className = "badge bg-light text-dark border rounded-pill px-2 fw-semibold";
+                roleBadge.style.fontSize = "0.7rem";
+                roleBadge.textContent = msg.sender_role;
+                headerDiv.appendChild(roleBadge);
+            }
+
+            const timeSpan = document.createElement("span");
+            timeSpan.className = "chat-msg-time";
+            timeSpan.textContent = msg.time_str;
+            headerDiv.appendChild(timeSpan);
+
+            const bubble = document.createElement("div");
+            bubble.className = "chat-message-bubble";
+            bubble.style.cssText = "background:#F8FAFC;color:#1e293b;border:1px solid #F1F5F9;border-radius:16px;border-bottom-left-radius:4px;white-space:pre-wrap;word-break:break-word;";
+            bubble.textContent = msg.content;
+
+            contentDiv.appendChild(headerDiv);
+            contentDiv.appendChild(bubble);
+            wrapper.appendChild(contentDiv);
+        }
+
+        return wrapper;
+    }
+
+    // Polling function
+    let isPolling = false;
+    async function pollNewMessages() {
+        if (isPolling) return;
+        isPolling = true;
+        try {
+            const url = `${pollingUrl}?after_id=${lastMsgId}`;
+            const res = await fetch(url, {
+                headers: { "X-Requested-With": "XMLHttpRequest" }
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+
+            if (data.messages && data.messages.length > 0) {
+                const placeholder = document.getElementById("emptyChatPlaceholder");
+                if (placeholder) placeholder.remove();
+
+                const isNearBottom = (chatContainer.scrollHeight - chatContainer.scrollTop - chatContainer.clientHeight) < 150;
+
+                data.messages.forEach(msg => {
+                    // Check if already in DOM (avoid duplicates)
+                    if (!chatContainer.querySelector(`[data-msg-id="${msg.id}"]`)) {
+                        const el = createMessageElement(msg);
+                        chatContainer.appendChild(el);
+                        if (msg.id > lastMsgId) lastMsgId = msg.id;
+                    }
+                });
+
+                if (isNearBottom) {
+                    chatContainer.scrollTop = chatContainer.scrollHeight;
+                }
+            }
+        } catch (err) {
+            console.debug("Chat polling error:", err);
+        } finally {
+            isPolling = false;
+        }
+    }
+
+    // Run polling every 3.5 seconds
+    const pollInterval = setInterval(pollNewMessages, 3500);
+
+    // Clean up interval on page hide / unload
+    window.addEventListener("beforeunload", () => clearInterval(pollInterval));
+
+    // AJAX Form submission enhancement with fallback
+    if (chatForm) {
+        chatForm.addEventListener("submit", async function (e) {
+            e.preventDefault();
+            const text = chatInput.value.trim();
+            if (!text) return;
+            if (text.length > 2000) {
+                alert("Message cannot exceed 2000 characters.");
+                return;
+            }
+
+            const formData = new FormData(chatForm);
+            chatInput.value = "";
+            chatInput.focus();
+
+            try {
+                const res = await fetch(chatForm.action, {
+                    method: "POST",
+                    body: formData,
+                    headers: {
+                        "X-Requested-With": "XMLHttpRequest"
+                    }
+                });
+                if (res.ok) {
+                    // Immediately trigger poll and scroll to bottom
+                    await pollNewMessages();
+                    scrollToBottom(true);
+                } else {
+                    const errData = await res.json().catch(() => null);
+                    alert(errData && errData.error ? errData.error : "Failed to send message.");
+                }
+            } catch (err) {
+                // If AJAX network fails, submit standard form
+                console.error("AJAX send failed, submitting fallback:", err);
+                chatForm.submit();
+            }
+        });
+    }
 });
 </script>
 {% endblock %}

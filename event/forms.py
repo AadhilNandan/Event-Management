@@ -130,11 +130,12 @@ class UserProfileForm(forms.ModelForm):
 class ResourceForm(forms.ModelForm):
     class Meta:
         model = Resource
-        fields = ['name', 'resource_type', 'total_quantity', 'description']
+        fields = ['name', 'resource_type', 'total_quantity', 'image', 'description']
         widgets = {
             'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. Wired Microphone'}),
             'resource_type': forms.Select(attrs={'class': 'form-select'}),
             'total_quantity': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'e.g. 10'}),
+            'image': forms.FileInput(attrs={'class': 'form-control'}),
             'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'Provide resource details...'}),
         }
 

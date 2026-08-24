@@ -75,6 +75,14 @@
         </a>
     </li>
 
+    <!-- Role Management -->
+    <li class="nav-item">
+        <a href="{% url 'role_management' %}" class="nav-link text-start rounded-pill py-2 px-3 d-flex align-items-center gap-2 {% if '/users/roles/' in request.path %}active bg-dark text-white shadow-sm{% else %}text-secondary{% endif %}" data-tooltip="Role Management">
+            <i class="bi bi-shield-lock-fill"></i>
+            <span class="fw-semibold">Role Management</span>
+        </a>
+    </li>
+
     <!-- Venues -->
     <li class="nav-item">
         <a href="{% url 'venue_list' %}" class="nav-link text-start rounded-pill py-2 px-3 d-flex align-items-center gap-2 {% if '/venue/' in request.path %}active bg-dark text-white shadow-sm{% else %}text-secondary{% endif %}" data-tooltip="Venues">

@@ -1,5 +1,21 @@
 from django.contrib import admin
-from .models import Category, Event, Member, Contact, Message, Venue, Sponsor, Resource, ResourceAllocation, Ticket, Attendance, Vendor, Contract, Budget, Expense, Announcement
+from .models import Category, Event, Member, Contact, Message, Venue, Sponsor, Resource, ResourceAllocation, Ticket, Attendance, Vendor, Contract, Budget, Expense, Announcement, UserProfile, RoleChangeLog
+
+
+@admin.register(UserProfile)
+class UserProfileAdmin(admin.ModelAdmin):
+    list_display = ('user', 'role', 'phone', 'theme_preference', 'last_seen')
+    list_filter = ('role', 'theme_preference')
+    search_fields = ('user__username', 'user__email', 'phone')
+
+
+@admin.register(RoleChangeLog)
+class RoleChangeLogAdmin(admin.ModelAdmin):
+    list_display = ('user', 'old_role', 'new_role', 'changed_by', 'created_at')
+    list_filter = ('old_role', 'new_role', 'created_at')
+    search_fields = ('user__username', 'changed_by__username', 'notes')
+    readonly_fields = ('created_at',)
+
 
 
 @admin.register(Category)

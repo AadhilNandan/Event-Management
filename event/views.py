@@ -5,11 +5,13 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.db.models import Q, Count
 from django.db import transaction
+from django.core.cache import cache
 from datetime import date
 from django.core.exceptions import PermissionDenied
 
-from .models import Category, Event, Member, Contact, Message, Venue, Sponsor, Resource, ResourceAllocation, Vendor, Contract, Ticket, Budget, Expense, Attendance, Announcement
+from .models import Category, Event, Member, Contact, Message, Venue, Sponsor, Resource, ResourceAllocation, Vendor, Contract, Ticket, Budget, Expense, Attendance, Announcement, RoleChangeLog, UserProfile
 from .forms import CategoryForm, EventForm, MemberForm, ContactForm, UserSignupForm, SelfRegistrationForm, VenueForm, SponsorForm, ResourceForm, ResourceAllocationForm, VendorForm, ContractForm, BudgetForm, ExpenseForm, AnnouncementForm
+from .decorators import role_required, organizer_required, admin_required, superuser_required
 from django.views.decorators.csrf import csrf_exempt
 from django.http import JsonResponse, HttpResponse
 from django.utils import timezone
@@ -30,7 +32,7 @@ def check_export_permission(request):
     Checks if the current user has permissions to run exports (staff or admin/organizer profile).
     Raises PermissionDenied if not authorized.
     """
-    if request.user.is_staff:
+    if request.user.is_superuser or request.user.is_staff:
         return True
     profile = getattr(request.user, 'profile', None)
     if profile and profile.role in ['admin', 'organizer']:
@@ -55,15 +57,25 @@ def write_csv_with_bom(response, headers, rows):
 def landing_page(request):
     return render(request, 'home/index.html')
 
+@login_required
 def contact_view(request):
+    user = request.user
+    # Build pre-fill data from the authenticated user's profile
+    prefill = {
+        'name': f"{user.first_name} {user.last_name}".strip() or user.username,
+        'email': user.email,
+    }
+
     if request.method == 'POST':
         form = ContactForm(request.POST)
         if form.is_valid():
-            form.save()
+            contact = form.save(commit=False)
+            contact.user = user        # link to authenticated account
+            contact.save()
             messages.success(request, "Contact Message Sent Successfully")
             return redirect('contact')
     else:
-        form = ContactForm()
+        form = ContactForm(initial=prefill)
     return render(request, 'contact/contact.html', {'form': form})
 
 # ==========================================================================
@@ -74,8 +86,29 @@ def login_view(request):
     if request.user.is_authenticated:
         return redirect('dashboard')
 
+    # --- Rate-limit constants ---
+    MAX_ATTEMPTS = 5
+    LOCKOUT_SECONDS = 15 * 60  # 15 minutes
+
+    # Derive a stable cache key from the client IP
+    x_forwarded = request.META.get('HTTP_X_FORWARDED_FOR')
+    client_ip = x_forwarded.split(',')[0].strip() if x_forwarded else request.META.get('REMOTE_ADDR', 'unknown')
+    rate_key = f'login_attempts_{client_ip}'
+
+    # Check lockout before processing the form at all
+    attempt_count = cache.get(rate_key, 0)
+    if attempt_count >= MAX_ATTEMPTS:
+        messages.error(
+            request,
+            f"Too many failed login attempts. Please wait 15 minutes before trying again."
+        )
+        form = AuthenticationForm()
+        form.fields['username'].label = 'Username or Email'
+        return render(request, 'authentication/login.html', {'form': form})
+
     if request.method == 'POST':
         form = AuthenticationForm(request, data=request.POST)
+        form.fields['username'].label = 'Username or Email'
         identifier = request.POST.get('username', '').strip()
         password = request.POST.get('password', '')
         user_model = get_user_model()
@@ -98,15 +131,26 @@ def login_view(request):
                     user = None
 
         if user is not None:
+            # Successful login — clear the attempt counter
+            cache.delete(rate_key)
             login(request, user)
             messages.success(request, f"Welcome back, {identifier}!")
             return redirect('dashboard')
 
-        messages.error(request, "Invalid username or password.")
+        # Failed login — increment counter with a rolling 15-minute TTL
+        new_count = attempt_count + 1
+        cache.set(rate_key, new_count, LOCKOUT_SECONDS)
+        remaining = MAX_ATTEMPTS - new_count
+        if remaining > 0:
+            messages.error(request, f"Invalid username or password. {remaining} attempt{'s' if remaining != 1 else ''} remaining before temporary lockout.")
+        else:
+            messages.error(request, "Too many failed login attempts. Please wait 15 minutes before trying again.")
     else:
         form = AuthenticationForm()
+        form.fields['username'].label = 'Username or Email'
 
     return render(request, 'authentication/login.html', {'form': form})
+
 
 def logout_view(request):
     logout(request)
@@ -132,25 +176,34 @@ def register_view(request):
     return render(request, 'authentication/register.html', {'form': form})
 
 def get_dashboard_ai_insights(is_staff=False):
-    # 1. Retrieve platform facts
+    """Generate AI insights, cached for 5 minutes to avoid blocking every page load."""
+    cache_key = f'dashboard_ai_insights_{"staff" if is_staff else "user"}'
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return cached
+
+    # 1. Retrieve platform facts — use a single aggregated query
+    from django.db.models import Count as DCount
+    status_counts = dict(
+        Event.objects.values_list('status').annotate(n=DCount('id'))
+    )
     total_events = Event.objects.count()
     total_members = Member.objects.count()
-    completed_events = Event.objects.filter(status='Completed').count()
-    active_events = Event.objects.filter(status='Active').count()
-    
-    # Check registration loads
+    completed_events = status_counts.get('Completed', 0)
+    active_events = status_counts.get('Active', 0)
+
+    # Check registration loads (prefetch member counts)
     high_demand_events = []
-    for e in Event.objects.filter(status='Active'):
+    for e in Event.objects.filter(status='Active').annotate(reg_count=DCount('members')):
         if e.max_participants > 0:
-            reg_count = e.members.count()
-            pct = (reg_count / e.max_participants) * 100
+            pct = (e.reg_count / e.max_participants) * 100
             if pct >= 80:
                 high_demand_events.append({'name': e.name, 'pct': int(pct)})
-                
+
     # Check budgets and expenses (only for staff users)
     budget_alerts = []
     if is_staff:
-        all_budgets = Budget.objects.filter(is_active=True)
+        all_budgets = Budget.objects.filter(is_active=True).prefetch_related('expenses')
         for b in all_budgets:
             expenses_sum = sum(b.expenses.values_list('amount', flat=True))
             if expenses_sum > b.total_amount:
@@ -165,16 +218,18 @@ def get_dashboard_ai_insights(is_staff=False):
     api_key = os.environ.get('GEMINI_API_KEY')
     if api_key:
         try:
-            import google.generativeai as genai
-            genai.configure(api_key=api_key)
-            
+            from google import genai
+            from google.genai import types
+
+            client = genai.Client(api_key=api_key)
+
             role_description = "a platform data analyst" if is_staff else "a platform guide"
             audience_note = (
-                "You are writing for administrators. You can include budget overshoots and administrative details." 
-                if is_staff else 
+                "You are writing for administrators. You can include budget overshoots and administrative details."
+                if is_staff else
                 "You are writing for student/participant users. Do NOT mention budgets, financial records, expenses, or administrative vendor/sponsorship configurations. Focus on event categories, scheduling, and popular events."
             )
-            
+
             system_prompt = (
                 f"You are {role_description} for EventOS, an event management application.\n"
                 "Your task is to analyze the platform statistics provided and generate exactly 3 distinct, accurate, and actionable insights.\n"
@@ -185,7 +240,7 @@ def get_dashboard_ai_insights(is_staff=False):
                 "- 'type': One of these strings: 'danger', 'warning', 'success', 'primary'. Choose based on urgency.\n\n"
                 "Do not output markdown code blocks or any other explanation, only raw JSON."
             )
-            
+
             stats_context = {
                 'total_events': total_events,
                 'total_members': total_members,
@@ -194,14 +249,16 @@ def get_dashboard_ai_insights(is_staff=False):
                 'high_demand_events_pct': high_demand_events,
                 'budget_overshoots': budget_alerts
             }
-            
-            model = genai.GenerativeModel(
-                model_name='gemini-3.6-flash',
-                system_instruction=system_prompt
+
+            response = client.models.generate_content(
+                model='gemini-3.6-flash',
+                contents=f"Generate 3 insights for these platform stats: {json.dumps(stats_context)}",
+                config=types.GenerateContentConfig(
+                    system_instruction=system_prompt,
+                    automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
+                ),
             )
-            
-            response = model.generate_content(f"Generate 3 insights for these platform stats: {json.dumps(stats_context)}")
-            
+
             # Clean up potential json block quotes
             clean_text = response.text.strip()
             if clean_text.startswith("```json"):
@@ -209,17 +266,18 @@ def get_dashboard_ai_insights(is_staff=False):
             if clean_text.endswith("```"):
                 clean_text = clean_text[:-3]
             clean_text = clean_text.strip()
-            
+
             insights = json.loads(clean_text)
             if isinstance(insights, list) and len(insights) >= 3:
-                return insights[:3]
+                result = insights[:3]
+                cache.set(cache_key, result, 300)  # cache for 5 minutes
+                return result
         except Exception as e:
             logger.error("Failed to generate AI insights via Gemini: %s. Using local fallback.", str(e))
-            pass
 
-    # Fallback Local computation (extremely accurate to local db state!)
+    # Fallback Local computation
     insights = []
-    
+
     # Insight 1: Demand Alert or General Registry Info
     if high_demand_events:
         top_demand = max(high_demand_events, key=lambda x: x['pct'])
@@ -234,7 +292,7 @@ def get_dashboard_ai_insights(is_staff=False):
             'description': f"A total of {total_members} members are registered across {total_events} events, showing steady platform engagement.",
             'type': 'success'
         })
-        
+
     # Insight 2: Financial Health Alert (Staff) or General Category Info (Participants)
     if is_staff:
         if budget_alerts:
@@ -257,7 +315,7 @@ def get_dashboard_ai_insights(is_staff=False):
             'description': f"We have {cat_count} different categories of events active. Explore various learning and social meets today!",
             'type': 'success'
         })
-        
+
     # Insight 3: Completion and Scheduling Info
     if completed_events > 0:
         pct_comp = int((completed_events / total_events) * 100) if total_events > 0 else 0
@@ -272,20 +330,23 @@ def get_dashboard_ai_insights(is_staff=False):
             'description': f"Currently tracking {active_events} active scheduled events on the operational calendar.",
             'type': 'primary'
         })
-        
+
+    cache.set(cache_key, insights, 300)  # cache fallback insights for 5 minutes too
     return insights
 
 @login_required
 def dashboard_view(request):
-    total_categories = Category.objects.count()
+    # Single query for all event status counts
+    status_counts = dict(Event.objects.values_list('status').annotate(n=Count('id')))
     total_events = Event.objects.count()
+    total_categories = Category.objects.count()
     total_members = Member.objects.count()
-    completed_events_count = Event.objects.filter(status='Completed').count()
-    
+    completed_events_count = status_counts.get('Completed', 0)
+
     # Query latest objects
     latest_categories = Category.objects.all().order_by('-created_at')[:3]
     latest_events = Event.objects.all().order_by('-created_at')[:3]
-    
+
     # Upcoming active events
     upcoming_events = Event.objects.filter(
         status='Active',
@@ -297,17 +358,17 @@ def dashboard_view(request):
     chart_labels = [c.name for c in categories_data]
     chart_data = [c.event_count for c in categories_data]
 
-    # Event status counts for Chart 2
+    # Event status counts for Chart 2 — reuse status_counts, no extra queries
     event_status_labels = ['Active', 'Completed', 'Pending']
     event_status_data = [
-        Event.objects.filter(status='Active').count(),
+        status_counts.get('Active', 0),
         completed_events_count,
-        Event.objects.filter(status='Pending').count()
+        status_counts.get('Pending', 0),
     ]
-    
-    # Generate live AI or offline insights (filtering based on permissions)
+
+    # Generate live AI or offline insights (cached for 5 minutes)
     ai_insights = get_dashboard_ai_insights(is_staff=request.user.is_staff)
-    
+
     context = {
         'total_categories': total_categories,
         'total_events': total_events,
@@ -327,9 +388,8 @@ def dashboard_view(request):
 @login_required
 def profile_view(request):
     user = request.user
-    user_profile, _ = user.profile.__class__.objects.get_or_create(user=user) if hasattr(user, 'profile') else (None, False)
-    # Ensure profile exists
     from event.models import UserProfile
+    # Single get_or_create — avoids the double DB hit from the old duplicated call
     user_profile, _ = UserProfile.objects.get_or_create(user=user)
 
     if request.method == 'POST':
@@ -1429,9 +1489,51 @@ def send_event_message(request, event_id):
         if not check_event_chat_permission(request.user, event):
             raise PermissionDenied("Access Denied: You are not registered for this event.")
         content = request.POST.get('content', '').strip()
+        if len(content) > 2000:
+            err_msg = "Message exceeds the maximum allowed limit of 2000 characters."
+            if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+                return JsonResponse({'error': err_msg}, status=400)
+            messages.error(request, err_msg)
+            return redirect('event_chat', event_id=event_id)
+
         if content:
-            Message.objects.create(sender=request.user, event=event, content=content)
+            msg = Message.objects.create(sender=request.user, event=event, content=content)
+            if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+                return JsonResponse({'status': 'success', 'message_id': msg.id})
     return redirect('event_chat', event_id=event_id)
+
+@login_required
+def get_event_chat_messages(request, event_id):
+    event = get_object_or_404(Event, pk=event_id)
+    if not check_event_chat_permission(request.user, event):
+        raise PermissionDenied("Access Denied: You are not registered for this event.")
+
+    after_id = request.GET.get('after_id')
+    query = Message.objects.filter(event=event)
+    if after_id and after_id.isdigit():
+        query = query.filter(id__gt=int(after_id))
+
+    messages_list = query.order_by('created_at')
+    members_map = {m.email.lower(): m.role for m in Member.objects.filter(event=event) if m.email}
+
+    data = []
+    for msg in messages_list:
+        email = msg.sender.email.lower() if msg.sender.email else ""
+        profile = getattr(msg.sender, 'profile', None)
+        photo_url = profile.profile_photo.url if (profile and profile.profile_photo) else None
+        data.append({
+            'id': msg.id,
+            'sender_id': msg.sender.id,
+            'sender_username': msg.sender.username,
+            'sender_role': members_map.get(email, None),
+            'photo_url': photo_url,
+            'is_self': msg.sender_id == request.user.id,
+            'content': msg.content,
+            'time_str': msg.created_at.strftime('%I:%M %p').lstrip('0'),
+        })
+
+    return JsonResponse({'messages': data})
+
 
 @login_required
 def mark_messages_read(request, user_id):
@@ -1610,7 +1712,7 @@ def create_resource(request):
     if not request.user.is_staff:
         raise PermissionDenied("Only staff members can create resources.")
     if request.method == 'POST':
-        form = ResourceForm(request.POST)
+        form = ResourceForm(request.POST, request.FILES)
         if form.is_valid():
             form.save()
             messages.success(request, "Resource Created Successfully")
@@ -1625,7 +1727,7 @@ def edit_resource(request, pk):
         raise PermissionDenied("Only staff members can edit resources.")
     resource = get_object_or_404(Resource, pk=pk)
     if request.method == 'POST':
-        form = ResourceForm(request.POST, instance=resource)
+        form = ResourceForm(request.POST, request.FILES, instance=resource)
         if form.is_valid():
             form.save()
             messages.success(request, "Resource Updated Successfully")
@@ -2641,9 +2743,11 @@ def chat_assistant_api(request):
     api_key = os.environ.get('GEMINI_API_KEY')
     if api_key:
         try:
-            import google.generativeai as genai
-            genai.configure(api_key=api_key)
-            
+            from google import genai
+            from google.genai import types as genai_types
+
+            client = genai.Client(api_key=api_key)
+
             system_prompt = (
                 "You are the EventOS Assistant, a helpful AI concierge for the EventOS Event Management Portal.\n"
                 f"The current user is: {user.username} (Email: {user.email}).\n"
@@ -2652,27 +2756,29 @@ def chat_assistant_api(request):
             )
             if focus_event_data:
                 system_prompt += f"The user is currently viewing details for this event: {json.dumps(focus_event_data)}.\n"
-                
+
             system_prompt += (
                 "\nINSTRUCTIONS:\n"
                 "1. Answer questions concisely, professionally, and in a friendly conversational style.\n"
-                "2. ALWAYS recommend platform links where appropriate to help the user navigate.\n"
+                "2. You are allowed to answer general questions (e.g. brainstorming names, general tech advice) in addition to platform-specific queries.\n"
+                "3. ALWAYS recommend platform links where appropriate to help the user navigate.\n"
                 "   - For general event lists, suggest: `/event/`\n"
                 "   - For creating events, suggest: `/event/create/`\n"
                 "   - For calendar view, suggest: `/event/calendar/`\n"
                 "   - For tickets, suggest: `/tickets/`\n"
                 "   - For check-in (scanner), suggest: `/qr-scanner/`\n"
                 "   - For specific events, suggest: `/event/<id>/` or `/event/<id>/register/` for registration.\n"
-                "3. Format platform links in standard Markdown like: [Link Text](url). Do NOT include host/domain in links (e.g. `/event/1/` instead of `http://localhost:8000/event/1/`).\n"
-                "4. If asked about things outside of this event platform, gently redirect the conversation back to assisting with EventOS."
+                "4. Format platform links in standard Markdown like: [Link Text](url). Do NOT include host/domain in links (e.g. `/event/1/` instead of `http://localhost:8000/event/1/`).\n"
             )
-            
-            model = genai.GenerativeModel(
-                model_name='gemini-3.6-flash',
-                system_instruction=system_prompt
+
+            response = client.models.generate_content(
+                model='gemini-3.6-flash',
+                contents=message,
+                config=genai_types.GenerateContentConfig(
+                    system_instruction=system_prompt,
+                    automatic_function_calling=genai_types.AutomaticFunctionCallingConfig(disable=True),
+                )
             )
-            
-            response = model.generate_content(message)
             return JsonResponse({'response': response.text})
         except Exception as e:
             logger.error("Gemini API call failed: %s. Falling back to local assistant.", str(e))
@@ -2746,20 +2852,165 @@ def get_local_fallback_response(message, user, registered_events, upcoming_data,
             "Ask me something like **'show upcoming events'** or **'my registrations'**!"
         )
 
-    # Keyword search for specific event name
-    for ev in upcoming_data:
-        if ev['name'].lower() in msg:
-            return (
-                f"I found matching event details for **[{ev['name']}](/event/{ev['id']}/)**:\n\n"
-                f"- **Category:** {ev['category']}\n"
-                f"- **Date:** {ev['date']}\n"
-                f"- **Venue:** {ev['venue']}\n\n"
-                f"You can [view details and register here](/event/{ev['id']}/)."
-            )
-            
+    # Keyword search for specific event name — only trigger if message looks like an event-specific query
+    event_query_keywords = ['register', 'details', 'when', 'where', 'venue', 'about', 'info', 'sign up', 'join']
+    if any(k in msg for k in event_query_keywords):
+        for ev in upcoming_data:
+            # Require exact event name match to avoid false positives on partial words
+            if ev['name'].lower() in msg:
+                return (
+                    f"I found matching event details for **[{ev['name']}](/event/{ev['id']}/)**:\n\n"
+                    f"- **Category:** {ev['category']}\n"
+                    f"- **Date:** {ev['date']}\n"
+                    f"- **Venue:** {ev['venue']}\n\n"
+                    f"You can [view details and register here](/event/{ev['id']}/)."
+                )
+
     # Generic fallback
     return (
         "I'm not sure how to answer that in offline mode. "
-        "Try asking me to **'show upcoming events'**, **'my registrations'**, or type **'help'** for quick navigation links."
+        "Try asking me to **'show upcoming events'**, **'my registrations'**, or type **'help'** for quick navigation links.\n\n"
+        "For full AI-powered answers (including general questions), make sure your **GEMINI_API_KEY** is configured correctly in `.env`."
     )
+
+
+# ==========================================================================
+# USER & ROLE MANAGEMENT MODULE
+# ==========================================================================
+
+@organizer_required
+def role_management_view(request):
+    """
+    In-app user and role management view.
+    Allows Superusers and Staff/Organizers to view user accounts, filter/search by role/keyword,
+    and change roles with audit trail logging.
+    """
+    User = get_user_model()
+    users_qs = User.objects.select_related('profile').order_by('-date_joined')
+
+    # Search filter
+    q = request.GET.get('q', '').strip()
+    if q:
+        users_qs = users_qs.filter(
+            Q(username__icontains=q) |
+            Q(email__icontains=q) |
+            Q(first_name__icontains=q) |
+            Q(last_name__icontains=q)
+        )
+
+    # Role filter
+    role_filter = request.GET.get('role', '').strip().lower()
+    if role_filter in ['admin', 'organizer', 'volunteer', 'participant']:
+        users_qs = users_qs.filter(profile__role=role_filter)
+
+    # Calculate role metrics
+    total_users = User.objects.count()
+    admin_count = UserProfile.objects.filter(role='admin').count()
+    organizer_count = UserProfile.objects.filter(role='organizer').count()
+    volunteer_count = UserProfile.objects.filter(role='volunteer').count()
+    participant_count = UserProfile.objects.filter(role='participant').count()
+
+    # Recent role change logs
+    recent_logs = RoleChangeLog.objects.select_related('user', 'changed_by').order_by('-created_at')[:15]
+
+    available_roles = [
+        ('participant', 'Participant'),
+        ('volunteer', 'Volunteer'),
+        ('organizer', 'Organizer'),
+    ]
+    if request.user.is_superuser:
+        available_roles.insert(0, ('admin', 'Admin'))
+
+    context = {
+        'users_list': users_qs,
+        'recent_logs': recent_logs,
+        'search_query': q,
+        'selected_role': role_filter,
+        'total_users': total_users,
+        'admin_count': admin_count,
+        'organizer_count': organizer_count,
+        'volunteer_count': volunteer_count,
+        'participant_count': participant_count,
+        'available_roles': available_roles,
+        'is_superuser': request.user.is_superuser,
+    }
+    return render(request, 'roles/role_management.html', context)
+
+
+@organizer_required
+def update_user_role(request, user_id):
+    """
+    Updates the UserProfile.role for a target user and logs the change in RoleChangeLog.
+    Only superusers can assign 'admin' or modify an existing 'admin' or superuser account.
+    """
+    if request.method != 'POST':
+        return JsonResponse({'error': 'POST method required.'}, status=405)
+
+    User = get_user_model()
+    target_user = get_object_or_404(User, pk=user_id)
+    new_role = request.POST.get('role', '').strip().lower()
+    notes = request.POST.get('notes', '').strip()
+
+    valid_roles = ['admin', 'organizer', 'volunteer', 'participant']
+    if new_role not in valid_roles:
+        err = f"Invalid role selection: {new_role}."
+        if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+            return JsonResponse({'error': err}, status=400)
+        messages.error(request, err)
+        return redirect('role_management')
+
+    # Security check 1: Only Superusers can promote someone to Admin
+    if new_role == 'admin' and not request.user.is_superuser:
+        err = "Permission Denied: Only platform Superusers can promote an account to Admin."
+        if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+            return JsonResponse({'error': err}, status=403)
+        raise PermissionDenied(err)
+
+    # Security check 2: Only Superusers can modify an existing Admin account
+    profile, _ = UserProfile.objects.get_or_create(user=target_user)
+    if profile.role == 'admin' and not request.user.is_superuser:
+        err = "Permission Denied: Only platform Superusers can modify an existing Admin's role."
+        if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+            return JsonResponse({'error': err}, status=403)
+        raise PermissionDenied(err)
+
+    # Security check 3: Superuser accounts cannot have their role changed by non-superusers
+    if target_user.is_superuser and not request.user.is_superuser:
+        err = "Permission Denied: Cannot modify a Superuser account."
+        if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+            return JsonResponse({'error': err}, status=403)
+        raise PermissionDenied(err)
+
+    old_role = profile.role
+    if old_role != new_role:
+        profile.role = new_role
+        profile.save()  # Triggers signal to sync User.is_staff automatically
+
+        RoleChangeLog.objects.create(
+            user=target_user,
+            old_role=old_role,
+            new_role=new_role,
+            changed_by=request.user,
+            notes=notes or f"Role updated from {old_role} to {new_role}"
+        )
+
+        target_user.refresh_from_db()
+        msg_text = f"Backend Synced: Successfully updated {target_user.username}'s role from '{old_role.capitalize()}' to '{new_role.capitalize()}' (is_staff={target_user.is_staff}). Audit log entry recorded."
+        messages.success(request, msg_text)
+        if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+            return JsonResponse({
+                'status': 'success',
+                'message': msg_text,
+                'user_id': target_user.id,
+                'new_role': new_role,
+                'is_staff': target_user.is_staff
+            })
+    else:
+        msg_text = f"{target_user.username} is already assigned the {new_role.capitalize()} role."
+        messages.info(request, msg_text)
+        if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+            return JsonResponse({'status': 'unchanged', 'message': msg_text})
+
+    return redirect('role_management')
+
 

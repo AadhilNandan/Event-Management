@@ -51,7 +51,7 @@ class UserProfile(models.Model):
         ('admin', 'Admin'),
         ('organizer', 'Organizer'),
         ('volunteer', 'Volunteer'),
-        ('viewer', 'Viewer'),
+        ('participant', 'Participant'),
     ]
 
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='profile')
@@ -60,7 +60,7 @@ class UserProfile(models.Model):
     phone = models.CharField(max_length=20, blank=True, default='')
 
     # Roles & Styling preferences
-    role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='viewer')
+    role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='participant')
     theme_preference = models.CharField(max_length=15, choices=THEME_CHOICES, default='light')
     accent_color = models.CharField(max_length=20, choices=ACCENT_CHOICES, default='indigo')
     font = models.CharField(max_length=50, choices=FONT_CHOICES, default='plus-jakarta')
@@ -84,13 +84,23 @@ class UserProfile(models.Model):
             return self.profile_photo.url
         return None
 
+class RoleChangeLog(models.Model):
+    """Audit log for tracking all platform role changes."""
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='role_history')
+    old_role = models.CharField(max_length=20)
+    new_role = models.CharField(max_length=20)
+    changed_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='role_changes_made')
+    created_at = models.DateTimeField(auto_now_add=True)
+    notes = models.CharField(max_length=255, blank=True, default='')
 
-@receiver(post_save, sender=User)
-def create_or_save_profile(sender, instance, created, **kwargs):
-    if created:
-        UserProfile.objects.get_or_create(user=instance)
-    else:
-        UserProfile.objects.get_or_create(user=instance)
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        actor = self.changed_by.username if self.changed_by else "System"
+        return f"{self.user.username}: {self.old_role} -> {self.new_role} by {actor} on {self.created_at.strftime('%Y-%m-%d %H:%M')}"
+
+
 
 class Category(BaseModel):
     PRIORITY_CHOICES = [
@@ -228,6 +238,13 @@ class Member(BaseModel):
         super().save(*args, **kwargs)
 
 class Contact(models.Model):
+    user = models.ForeignKey(
+        'auth.User',
+        on_delete=models.SET_NULL,
+        null=True, blank=True,
+        related_name='contact_submissions',
+        help_text='Authenticated user who submitted this ticket, if any.'
+    )
     name = models.CharField(max_length=100)
     email = models.EmailField()
     subject = models.CharField(max_length=200)
@@ -276,6 +293,7 @@ class Resource(BaseModel):
     resource_type = models.CharField(max_length=20, choices=RESOURCE_TYPES)
     total_quantity = models.IntegerField(default=1)
     description = models.TextField(blank=True)
+    image = models.ImageField(upload_to='resource_images/', blank=True, null=True)
 
     def __str__(self):
         return f"{self.name} ({self.resource_type})"

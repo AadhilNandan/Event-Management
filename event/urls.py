@@ -134,7 +134,11 @@ urlpatterns = [
     path('messages/direct/<int:user_id>/send/', views.send_direct_message, name='send_direct_message'),
     path('events/<int:event_id>/chat/', views.event_chat_view, name='event_chat'),
     path('events/<int:event_id>/chat/send/', views.send_event_message, name='send_event_message'),
+    path('events/<int:event_id>/chat/messages/', views.get_event_chat_messages, name='get_event_chat_messages'),
     path('messages/mark-read/<int:user_id>/', views.mark_messages_read, name='mark_messages_read'),
+    # Role Management
+    path('users/roles/', views.role_management_view, name='role_management'),
+    path('users/roles/<int:user_id>/update/', views.update_user_role, name='update_user_role'),
     # Global Search API
     path('search/', views.global_search, name='global_search'),
     # Profile Preferences API
