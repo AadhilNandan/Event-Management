@@ -45,19 +45,19 @@ document.addEventListener('DOMContentLoaded', function () {
     };
 
     // ==========================================================================
-    // DEBOUNCED DATABASE SAVE
+    // DEBOUNCED / IMMEDIATE DATABASE SAVE
     // ==========================================================================
     let saveTimer = null;
-    function syncPreferencesWithBackend() {
+    function syncPreferencesWithBackend(immediate = false) {
         if (!window.EMS_AUTH) return;
 
         clearTimeout(saveTimer);
-        saveTimer = setTimeout(() => {
+        const save = () => {
             const payload = {
-                theme: htmlEl.getAttribute('data-theme') || 'light',
-                accent: htmlEl.getAttribute('data-accent') || 'indigo',
-                font: htmlEl.getAttribute('data-font') || 'plus-jakarta',
-                border_radius: htmlEl.getAttribute('data-radius') || 'rounded',
+                theme: htmlEl.getAttribute('data-theme') || localStorage.getItem('ems-theme') || 'light',
+                accent: htmlEl.getAttribute('data-accent') || localStorage.getItem('ems-accent') || 'indigo',
+                font: htmlEl.getAttribute('data-font') || localStorage.getItem('ems-font') || 'plus-jakarta',
+                border_radius: htmlEl.getAttribute('data-radius') || localStorage.getItem('ems-radius') || 'rounded',
                 compact: htmlEl.getAttribute('data-compact') === 'true',
                 animations: htmlEl.getAttribute('data-animations') === 'true',
                 reduced_motion: htmlEl.getAttribute('data-motion') === 'true'
@@ -76,21 +76,27 @@ document.addEventListener('DOMContentLoaded', function () {
                 console.log("EventOS preferences synced with database profile:", data);
             })
             .catch(err => console.error("EventOS preferences database sync failed:", err));
-        }, 300);
+        };
+
+        if (immediate) {
+            save();
+        } else {
+            saveTimer = setTimeout(save, 200);
+        }
     }
 
     // ==========================================================================
-    // INITIALIZATION & SYNC FROM RENDERED DATA-ATTRIBUTES
+    // INITIALIZATION & SYNC FROM LOCALSTORAGE / SERVER RENDERED ATTRIBUTES
     // ==========================================================================
 
-    // Fetch values from server-rendered html tags (falling back to localStorage for guests)
-    const activeTheme = htmlEl.getAttribute('data-theme') || localStorage.getItem('ems-theme') || 'light';
-    const activeAccent = htmlEl.getAttribute('data-accent') || localStorage.getItem('ems-accent') || 'indigo';
-    const activeFont = htmlEl.getAttribute('data-font') || localStorage.getItem('ems-font') || 'plus-jakarta';
-    const activeRadius = htmlEl.getAttribute('data-radius') || localStorage.getItem('ems-radius') || 'rounded';
-    const activeCompact = htmlEl.getAttribute('data-compact') ? htmlEl.getAttribute('data-compact') === 'true' : localStorage.getItem('ems-compact') === 'true';
-    const activeAnimations = htmlEl.getAttribute('data-animations') ? htmlEl.getAttribute('data-animations') === 'true' : localStorage.getItem('ems-animations') !== 'false';
-    const activeMotion = htmlEl.getAttribute('data-motion') ? htmlEl.getAttribute('data-motion') === 'true' : localStorage.getItem('ems-motion') === 'true';
+    // Prioritize localStorage so user's client-side toggle persists instantly across page reloads
+    const activeTheme = localStorage.getItem('ems-theme') || htmlEl.getAttribute('data-theme') || 'light';
+    const activeAccent = localStorage.getItem('ems-accent') || htmlEl.getAttribute('data-accent') || 'indigo';
+    const activeFont = localStorage.getItem('ems-font') || htmlEl.getAttribute('data-font') || 'plus-jakarta';
+    const activeRadius = localStorage.getItem('ems-radius') || htmlEl.getAttribute('data-radius') || 'rounded';
+    const activeCompact = localStorage.getItem('ems-compact') !== null ? localStorage.getItem('ems-compact') === 'true' : (htmlEl.getAttribute('data-compact') === 'true');
+    const activeAnimations = localStorage.getItem('ems-animations') !== null ? localStorage.getItem('ems-animations') === 'true' : (htmlEl.getAttribute('data-animations') !== 'false');
+    const activeMotion = localStorage.getItem('ems-motion') !== null ? localStorage.getItem('ems-motion') === 'true' : (htmlEl.getAttribute('data-motion') === 'true');
 
     applyTheme(activeTheme);
     applyAccentColor(activeAccent);
@@ -162,7 +168,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const theme = this.checked ? 'dark' : 'light';
             applyTheme(theme);
             localStorage.setItem('ems-theme', theme);
-            syncPreferencesWithBackend();
+            syncPreferencesWithBackend(true);
         });
     }
 
@@ -497,7 +503,9 @@ document.addEventListener('DOMContentLoaded', function () {
 // UNIVERSAL GRID / TABLE VIEW SWITCHER MODULE
 // ==========================================================================
 window.switchView = function (view, isUserAction = true) {
-    const gridView = document.getElementById('gridView') || 
+    const gridView = document.querySelector('[id$="GridView"]') || 
+                     document.getElementById('gridView') || 
+                     document.getElementById('joinedGridView') || 
                      document.getElementById('eventsGridView') || 
                      document.getElementById('budgetsGridView') || 
                      document.getElementById('categoriesGridView') || 
@@ -505,9 +513,12 @@ window.switchView = function (view, isUserAction = true) {
                      document.getElementById('membersGridView') || 
                      document.getElementById('vendorsGridView') || 
                      document.getElementById('contractsGridView') || 
-                     document.getElementById('resourcesGridView');
+                     document.getElementById('resourcesGridView') ||
+                     document.getElementById('announcementsGridView');
 
-    const tableView = document.getElementById('tableView') || 
+    const tableView = document.querySelector('[id$="TableView"]') || 
+                      document.getElementById('tableView') || 
+                      document.getElementById('joinedTableView') || 
                       document.getElementById('eventsTableView') || 
                       document.getElementById('budgetsTableView') || 
                       document.getElementById('categoriesTableView') || 
@@ -515,7 +526,8 @@ window.switchView = function (view, isUserAction = true) {
                       document.getElementById('membersTableView') || 
                       document.getElementById('vendorsTableView') || 
                       document.getElementById('contractsTableView') || 
-                      document.getElementById('resourcesTableView');
+                      document.getElementById('resourcesTableView') ||
+                      document.getElementById('announcementsTableView');
 
     const btnGrid = document.getElementById('btnGridView');
     const btnTable = document.getElementById('btnTableView');

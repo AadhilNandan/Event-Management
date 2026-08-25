@@ -75,6 +75,14 @@ class UserProfile(models.Model):
     notifications_enabled = models.BooleanField(default=True)
     last_seen = models.DateTimeField(null=True, blank=True)
 
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        try:
+            from django.core.cache import cache
+            cache.delete(f'user_prefs_ctx_{self.user_id}')
+        except Exception:
+            pass
+
     def __str__(self):
         return f"Profile of {self.user.username}"
 

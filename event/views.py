@@ -2325,6 +2325,11 @@ def update_preferences_api(request):
 
         # Save profile preferences
         profile.save()
+        try:
+            from django.core.cache import cache
+            cache.delete(f'user_prefs_ctx_{request.user.pk}')
+        except Exception:
+            pass
         return JsonResponse({'status': 'success', 'message': 'Preferences saved successfully.'})
     return JsonResponse({'status': 'error', 'message': 'Invalid HTTP request method.'}, status=405)
 
