@@ -48,27 +48,23 @@ def announcements_processor(request):
 
 def unread_messages_processor(request):
     if request.user.is_authenticated:
-        cache_key = f'unread_msgs_ctx_{request.user.pk}'
-        cached = cache.get(cache_key)
-        if cached is not None:
-            return cached
-
         total_unread = Message.objects.filter(recipient=request.user, is_read=False).count()
-        # Use already-loaded profile from related manager to avoid extra DB hit
         user_profile = getattr(request.user, 'profile', None)
         if user_profile is None:
-            user_profile, _ = UserProfile.objects.get_or_create(user=request.user)
+            try:
+                user_profile, _ = UserProfile.objects.get_or_create(user=request.user)
+            except Exception:
+                user_profile = None
 
-        result = {
+        return {
             'total_unread_messages': total_unread,
             'global_user_profile': user_profile,
         }
-        cache.set(cache_key, result, 60)  # cache for 60 seconds
-        return result
     return {
         'total_unread_messages': 0,
         'global_user_profile': None,
     }
+
 
 def user_preferences(request):
     if request.user.is_authenticated:

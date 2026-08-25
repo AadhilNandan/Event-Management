@@ -265,6 +265,9 @@ class Message(models.Model):
     
     class Meta:
         ordering = ['created_at']
+        indexes = [
+            models.Index(fields=['recipient', 'is_read'], name='event_msg_recip_read_idx'),
+        ]
         
     def clean(self):
         from django.core.exceptions import ValidationError
@@ -359,7 +362,11 @@ class Vendor(BaseModel):
     email = models.EmailField()
     phone = models.CharField(max_length=20)
     address = models.TextField(blank=True)
-    rating = models.IntegerField(default=0)
+    rating = models.DecimalField(max_digits=3, decimal_places=1, default=0.0)
+
+    @property
+    def service_type(self):
+        return self.service_category
 
     def __str__(self):
         return f"{self.name} ({self.service_category})"
@@ -383,7 +390,7 @@ class Contract(BaseModel):
     signed_document = models.FileField(upload_to='contracts/', blank=True, null=True)
 
     def __str__(self):
-        return f"Contract with {self.vendor.name} for {self.event.name} (${self.contract_amount})"
+        return f"Contract with {self.vendor.name} for {self.event.name} (₹{self.contract_amount})"
 
 
 class Budget(BaseModel):
@@ -391,7 +398,7 @@ class Budget(BaseModel):
     total_amount = models.DecimalField(max_digits=12, decimal_places=2)
 
     def __str__(self):
-        return f"Budget for {self.event.name} (${self.total_amount})"
+        return f"Budget for {self.event.name} (₹{self.total_amount})"
 
 
 class Expense(BaseModel):
@@ -411,7 +418,7 @@ class Expense(BaseModel):
     approved = models.BooleanField(default=False)
 
     def __str__(self):
-        return f"{self.name} - ${self.amount} ({self.category})"
+        return f"{self.name} - ₹{self.amount} ({self.category})"
 
 
 class EventImage(models.Model):

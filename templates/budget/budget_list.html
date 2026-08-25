@@ -66,12 +66,12 @@
                     <div class="row g-2 mb-3 p-3 rounded-4" style="background-color: var(--bs-tertiary-bg, #F8FAFC); border: 1px solid var(--bs-border-color, #F1F5F9);">
                         <div class="col-6">
                             <span class="text-muted extra-small d-block fw-bold text-uppercase">Budget Cap</span>
-                            <h5 class="fw-extrabold text-dark mb-0">${{ budget.total_amount }}</h5>
+                            <h5 class="fw-extrabold text-dark mb-0">₹{{ budget.total_amount }}</h5>
                         </div>
                         <div class="col-6 text-end">
                             <span class="text-muted extra-small d-block fw-bold text-uppercase">Remaining</span>
                             <h5 class="fw-extrabold mb-0 {% if budget.remaining < 100 %}text-danger{% else %}text-success{% endif %}">
-                                ${{ budget.remaining }}
+                                ₹{{ budget.remaining }}
                             </h5>
                         </div>
                     </div>
@@ -79,7 +79,7 @@
                     <!-- Progress Bar -->
                     <div class="mb-2">
                         <div class="d-flex justify-content-between extra-small text-muted mb-1 fw-bold">
-                            <span>Spent: ${{ budget.total_spent }}</span>
+                            <span>Spent: ₹{{ budget.total_spent }}</span>
                             <span>{{ budget.spent_percent }}%</span>
                         </div>
                         <div class="progress rounded-pill" style="height: 8px; background-color: #E4E4E7;">
@@ -87,7 +87,7 @@
                         </div>
                         {% if budget.total_pending > 0 %}
                         <div class="text-warning extra-small mt-1.5 fw-semibold">
-                            <i class="bi bi-exclamation-circle me-1"></i>${{ budget.total_pending }} pending approval
+                            <i class="bi bi-exclamation-circle me-1"></i>₹{{ budget.total_pending }} pending approval
                         </div>
                         {% endif %}
                     </div>
@@ -147,10 +147,10 @@
                                 {{ budget.event.category.name }}
                             </span>
                         </td>
-                        <td class="py-3 fw-extrabold text-dark">${{ budget.total_amount }}</td>
-                        <td class="py-3 fw-bold text-dark">${{ budget.total_spent }}</td>
+                        <td class="py-3 fw-extrabold text-dark">₹{{ budget.total_amount }}</td>
+                        <td class="py-3 fw-bold text-dark">₹{{ budget.total_spent }}</td>
                         <td class="py-3 fw-bold {% if budget.remaining < 100 %}text-danger{% else %}text-success{% endif %}">
-                            ${{ budget.remaining }}
+                            ₹{{ budget.remaining }}
                         </td>
                         <td class="py-3" style="width: 140px;">
                             <div class="d-flex justify-content-between extra-small text-muted mb-1 fw-bold">

@@ -79,15 +79,15 @@
             {% elif delete_contract_flag %}
                 <span class="d-block text-muted small fw-medium text-uppercase mb-1">Target Contract</span>
                 <strong class="text-dark fs-5">{{ contract.vendor.name }}</strong>
-                <code class="d-block text-muted mt-1" style="font-size: 0.75rem;">For: {{ contract.event.name }} (Amount: ${{ contract.contract_amount }})</code>
+                <code class="d-block text-muted mt-1" style="font-size: 0.75rem;">For: {{ contract.event.name }} (Amount: ₹{{ contract.contract_amount }})</code>
             {% elif delete_budget_flag %}
                 <span class="d-block text-muted small fw-medium text-uppercase mb-1">Target Budget</span>
                 <strong class="text-dark fs-5">{{ budget.event.name }}</strong>
-                <code class="d-block text-muted mt-1" style="font-size: 0.75rem;">Limit: ${{ budget.total_amount }}</code>
+                <code class="d-block text-muted mt-1" style="font-size: 0.75rem;">Limit: ₹{{ budget.total_amount }}</code>
             {% elif delete_expense_flag %}
                 <span class="d-block text-muted small fw-medium text-uppercase mb-1">Target Expense</span>
                 <strong class="text-dark fs-5">{{ expense.name }}</strong>
-                <code class="d-block text-muted mt-1" style="font-size: 0.75rem;">Cost: ${{ expense.amount }} (Budget: {{ expense.budget.event.name }})</code>
+                <code class="d-block text-muted mt-1" style="font-size: 0.75rem;">Cost: ₹{{ expense.amount }} (Budget: {{ expense.budget.event.name }})</code>
             {% elif delete_sponsor_flag %}
                 <span class="d-block text-muted small fw-medium text-uppercase mb-1">Target Sponsor</span>
                 <strong class="text-dark fs-5">{{ sponsor.name }}</strong>

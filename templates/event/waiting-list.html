@@ -64,6 +64,9 @@
                     <td class="pe-4 text-end">
                         {% if request.user.is_staff %}
                         <div class="d-inline-flex gap-2">
+                            <a href="{% url 'promote_waiting_list' event.id member.id %}" class="btn btn-sm btn-success rounded-pill px-3 py-1 fw-bold extra-small" title="Promote from waitlist to Active ticket">
+                                <i class="bi bi-arrow-up-circle-fill me-1"></i> Promote
+                            </a>
                             <a href="{% url 'edit_member' member.id %}" class="btn btn-sm btn-outline-dark rounded-pill px-3 py-1 fw-bold extra-small">
                                 Edit Status
                             </a>

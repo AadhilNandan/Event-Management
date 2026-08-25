@@ -46,7 +46,7 @@
         <div class="p-3 rounded-4 bg-light border border-light-subtle d-flex align-items-center justify-content-between">
             <div>
                 <span class="text-muted extra-small text-uppercase fw-bold tracking-wider d-block mb-1">Active Passes</span>
-                <h3 class="fw-bold text-success mb-0">{% for m in members %}{% if m.status == 'Active' %}1{% endif %}{% empty %}0{% endfor %}</h3>
+                <h3 class="fw-bold text-success mb-0">{{ active_passes_count|default:0 }}</h3>
             </div>
             <div class="bg-white rounded-circle shadow-sm p-3 d-flex align-items-center justify-content-center text-success" style="width: 48px; height: 48px;">
                 <i class="bi bi-patch-check-fill fs-5"></i>

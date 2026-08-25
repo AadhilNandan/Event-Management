@@ -299,7 +299,7 @@ def get_dashboard_ai_insights(is_staff=False):
             top_overshoot = max(budget_alerts, key=lambda x: x['over_by'])
             insights.append({
                 'title': 'Budget Overshoot Alert',
-                'description': f"Expenses for '{top_overshoot['event']}' exceeded the budget limit by ${top_overshoot['over_by']:.2f}.",
+                'description': f"Expenses for '{top_overshoot['event']}' exceeded the budget limit by ₹{top_overshoot['over_by']:.2f}.",
                 'type': 'danger'
             })
         else:
@@ -966,6 +966,21 @@ def duplicate_event(request, pk):
     return redirect('edit_event', pk=duplicated.pk)
 
 @login_required
+def approve_event(request, pk):
+    profile = getattr(request.user, 'profile', None)
+    is_admin = request.user.is_staff or (profile and profile.role in ['admin', 'organizer'])
+    if not is_admin:
+        raise PermissionDenied("Only administrators and staff can approve events.")
+    event = get_object_or_404(Event, pk=pk)
+    event.status = Event.EventStatus.ACTIVE
+    event.save()
+    messages.success(request, f"Event '{event.name}' has been Approved and Activated successfully.")
+    next_url = request.GET.get('next')
+    if next_url:
+        return redirect(next_url)
+    return redirect('event_details', pk=event.id)
+
+@login_required
 def event_calendar(request):
     categories = Category.objects.filter(is_active=True)
     venues = Venue.objects.filter(is_active=True)
@@ -1227,7 +1242,12 @@ def joined_events(request):
         members = Member.objects.filter(
             Q(user=request.user) | Q(email__iexact=request.user.email if request.user.email else '___nonexistent___')
         ).select_related('event', 'event__venue', 'event__category').order_by('-created_at')
-    return render(request, 'member/joined-events.html', {'members': members})
+    
+    active_passes_count = members.filter(status='Active').count() if hasattr(members, 'filter') else sum(1 for m in members if getattr(m, 'status', None) == 'Active')
+    return render(request, 'member/joined-events.html', {
+        'members': members,
+        'active_passes_count': active_passes_count
+    })
 
 @login_required
 def add_member(request):
@@ -1561,7 +1581,7 @@ def venue_list(request):
         check_export_permission(request)
         
         filename_base = f"venues_report_{timezone.now().strftime('%Y-%m-%d')}"
-        headers = ['Venue Name', 'Location/Address', 'Capacity', 'Type']
+        headers = ['Venue Name', 'Location/Address', 'Capacity', 'Status']
         
         rows = []
         for v in venues:
@@ -1569,7 +1589,7 @@ def venue_list(request):
                 v.name,
                 v.location,
                 v.capacity,
-                v.venue_type
+                v.status
             ])
             
         if export_type == 'csv':
@@ -1609,7 +1629,7 @@ def create_venue(request):
     if not request.user.is_staff:
         raise PermissionDenied("Only staff members can create venues.")
     if request.method == 'POST':
-        form = VenueForm(request.POST)
+        form = VenueForm(request.POST, request.FILES)
         if form.is_valid():
             form.save()
             messages.success(request, "Venue Created Successfully")
@@ -1624,7 +1644,7 @@ def edit_venue(request, pk):
         raise PermissionDenied("Only staff members can edit venues.")
     venue = get_object_or_404(Venue, pk=pk)
     if request.method == 'POST':
-        form = VenueForm(request.POST, instance=venue)
+        form = VenueForm(request.POST, request.FILES, instance=venue)
         if form.is_valid():
             form.save()
             messages.success(request, "Venue Updated Successfully")
@@ -1792,7 +1812,7 @@ def sponsor_list(request):
         check_export_permission(request)
         
         filename_base = f"sponsors_report_{timezone.now().strftime('%Y-%m-%d')}"
-        headers = ['Sponsor Name', 'Sponsorship Level', 'Contribution Amount ($)', 'Contact Person']
+        headers = ['Sponsor Name', 'Sponsorship Level', 'Contribution Amount (₹)', 'Contact Person']
         
         rows = []
         for s in sponsors:
@@ -1971,7 +1991,7 @@ def contract_list(request):
         check_export_permission(request)
         
         filename_base = f"contracts_report_{timezone.now().strftime('%Y-%m-%d')}"
-        headers = ['Vendor Name', 'Associated Event', 'Contract Cost ($)', 'Status', 'Start Date', 'End Date']
+        headers = ['Vendor Name', 'Associated Event', 'Contract Cost (₹)', 'Status', 'Start Date', 'End Date']
         
         rows = []
         for c in contracts:
@@ -2072,7 +2092,7 @@ def budget_list(request):
         check_export_permission(request)
         
         filename_base = f"budgets_report_{timezone.now().strftime('%Y-%m-%d')}"
-        headers = ['Event Name', 'Total Budget ($)', 'Total Spent ($)', 'Total Pending ($)', 'Remaining Balance ($)', 'Spent %']
+        headers = ['Event Name', 'Total Budget (₹)', 'Total Spent (₹)', 'Total Pending (₹)', 'Remaining Balance (₹)', 'Spent %']
         
         rows = []
         for b in budgets:
@@ -2666,6 +2686,20 @@ def event_waiting_list(request, pk):
         'event': event,
         'waiting_members': waiting_members
     })
+
+@login_required
+def promote_waiting_list_member(request, event_id, member_id):
+    event = get_object_or_404(Event, pk=event_id)
+    if not request.user.is_staff and not event.organizers.filter(pk=request.user.pk).exists():
+        raise PermissionDenied("Only event coordinators and staff can promote waitlisted members.")
+    member = get_object_or_404(Member, pk=member_id, event=event)
+    member.status = 'Active'
+    member.save()
+    ticket, _ = Ticket.objects.get_or_create(member=member, event=event)
+    messages.success(request, f"Attendee '{member.name}' was successfully promoted to Active status.")
+    return redirect('event_waiting_list', pk=event_id)
+
+
 
 
 # ==========================================================================

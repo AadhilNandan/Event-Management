@@ -19,21 +19,29 @@ FROM python:3.12-slim
 
 WORKDIR /app
 
-# Install postgres client runtime libs
+# Set Python runtime environment variables
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PATH=/root/.local/bin:$PATH
+
+# Install postgres client runtime libs & dos2unix/sed support
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libpq5 \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy python packages
+# Copy python packages from builder
 COPY --from=builder /root/.local /root/.local
-ENV PATH=/root/.local/bin:$PATH
+
+# Create needed directories
+RUN mkdir -p /app/logs /app/media /app/staticfiles
 
 # Copy codebase
 COPY . .
 
-# Grant execute rights to the entrypoint script
-RUN chmod +x entrypoint.sh
+# Convert Windows line endings (CRLF -> LF) and grant execute rights to entrypoint
+RUN sed -i 's/\r$//' /app/entrypoint.sh && chmod +x /app/entrypoint.sh
 
 EXPOSE 8000
 
 ENTRYPOINT ["/app/entrypoint.sh"]
+

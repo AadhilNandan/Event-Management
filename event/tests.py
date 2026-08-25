@@ -1079,6 +1079,208 @@ class TicketCheckinResetTests(TestCase):
         self.assertEqual(response.status_code, 403) # Forbidden
 
 
+class ContactFormAndSubmissionTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.user = User.objects.create_user(username='contact_user', password='Password123', email='jane@example.com')
+        self.client.login(username='contact_user', password='Password123')
+
+    def test_contact_form_submission_success(self):
+        response = self.client.post(reverse('contact'), {
+            'name': 'Jane Doe',
+            'email': 'jane@example.com',
+            'subject': 'Inquiry regarding sponsorship',
+            'message': 'Hello, I would like to sponsor the upcoming AI summit.'
+        }, follow=True)
+        self.assertEqual(response.status_code, 200)
+        from event.models import Contact
+        self.assertTrue(Contact.objects.filter(email='jane@example.com').exists())
+
+
+class RoleManagementAndAuditTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.admin_user = User.objects.create_user(username='admin_role', password='Password123', is_staff=True)
+        self.target_user = User.objects.create_user(username='target_user', password='Password123')
+
+    def test_role_change_creates_audit_log(self):
+        from event.models import RoleChangeLog, UserProfile
+        self.client.login(username='admin_role', password='Password123')
+        response = self.client.post(reverse('update_user_role', args=[self.target_user.id]), {
+            'role': 'organizer'
+        }, follow=True)
+        self.assertEqual(response.status_code, 200)
+        self.target_user.profile.refresh_from_db()
+        self.assertEqual(self.target_user.profile.role, 'organizer')
+        self.assertTrue(RoleChangeLog.objects.filter(user=self.target_user, new_role='organizer').exists())
+
+
+class SponsorCRUDTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.staff_user = User.objects.create_user(username='staff_sponsor', password='Password123', is_staff=True)
+        self.client.login(username='staff_sponsor', password='Password123')
+
+    def test_sponsor_lifecycle(self):
+        from event.models import Sponsor
+        # Create
+        response = self.client.post(reverse('create_sponsor'), {
+            'name': 'TechCorp Global',
+            'website': 'https://techcorp.example.com',
+            'contact_person': 'Alice Smith',
+            'email': 'alice@techcorp.example.com',
+            'phone': '9876543210',
+            'description': 'Leading cloud tech provider'
+        }, follow=True)
+        self.assertEqual(response.status_code, 200)
+        sponsor = Sponsor.objects.get(name='TechCorp Global')
+
+        # Edit
+        response = self.client.post(reverse('edit_sponsor', args=[sponsor.id]), {
+            'name': 'TechCorp Global Updated',
+            'website': 'https://techcorp.example.com',
+            'contact_person': 'Alice Smith',
+            'email': 'alice@techcorp.example.com',
+            'phone': '9876543210',
+            'description': 'Updated description'
+        }, follow=True)
+        self.assertEqual(response.status_code, 200)
+        sponsor.refresh_from_db()
+        self.assertEqual(sponsor.name, 'TechCorp Global Updated')
+
+        # Delete
+        response = self.client.post(reverse('delete_sponsor', args=[sponsor.id]), follow=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(Sponsor.objects.filter(id=sponsor.id, is_active=True).exists())
+
+
+class CategoryCRUDTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.staff_user = User.objects.create_user(username='staff_cat', password='Password123', is_staff=True)
+        self.client.login(username='staff_cat', password='Password123')
+
+    def test_category_lifecycle(self):
+        from event.models import Category
+        # Create
+        response = self.client.post(reverse('create_category'), {
+            'name': 'Innovation Labs',
+            'code': 'CAT-INNOV',
+            'description': 'Workshops and hackathons',
+            'priority': 'High',
+            'status': 'Active'
+        }, follow=True)
+        self.assertEqual(response.status_code, 200)
+        cat = Category.objects.get(code='CAT-INNOV')
+
+        # Edit
+        response = self.client.post(reverse('edit_category', args=[cat.id]), {
+            'name': 'Innovation & AI Labs',
+            'code': 'CAT-INNOV',
+            'description': 'Workshops and hackathons updated',
+            'priority': 'High',
+            'status': 'Active'
+        }, follow=True)
+        self.assertEqual(response.status_code, 200)
+        cat.refresh_from_db()
+        self.assertEqual(cat.name, 'Innovation & AI Labs')
+
+        # Delete
+        response = self.client.post(reverse('delete_category', args=[cat.id]), follow=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(Category.objects.filter(id=cat.id, is_active=True).exists())
+
+
+class EventDuplicationAndApprovalTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.staff_user = User.objects.create_user(username='staff_ev', password='Password123', is_staff=True)
+        self.client.login(username='staff_ev', password='Password123')
+        from event.models import Category, Venue, Event
+        self.cat = Category.objects.create(name='Tech', code='CAT-TECH-01', description='Tech', priority='High', status='Active')
+        self.venue = Venue.objects.create(name='Hall A', capacity=200, location='Campus Block 1')
+        self.event = Event.objects.create(
+            name='Annual Tech Summit',
+            category=self.cat,
+            venue=self.venue,
+            start_date='2026-09-01',
+            end_date='2026-09-02',
+            start_time='09:00:00',
+            end_time='18:00:00',
+            max_participants=200,
+            registration_deadline='2026-08-30',
+            description='Tech summit',
+            status='Pending'
+        )
+
+    def test_duplicate_event(self):
+        from event.models import Event
+        response = self.client.get(reverse('duplicate_event', args=[self.event.id]), follow=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(Event.objects.filter(name=f"Copy of {self.event.name}").exists())
+
+    def test_approve_event(self):
+        from event.models import Event
+        self.assertEqual(self.event.status, 'Pending')
+        response = self.client.get(reverse('approve_event', args=[self.event.id]), follow=True)
+        self.assertEqual(response.status_code, 200)
+        self.event.refresh_from_db()
+        self.assertEqual(self.event.status, 'Active')
+
+
+
+class WaitlistAndExportTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.staff_user = User.objects.create_user(username='staff_wl', password='Password123', is_staff=True)
+        self.client.login(username='staff_wl', password='Password123')
+        from event.models import Category, Venue, Event, Member
+        self.cat = Category.objects.create(name='Dev', code='CAT-DEV-01', description='Dev', priority='Medium', status='Active')
+        self.venue = Venue.objects.create(name='Hall B', capacity=1, location='Campus Block 2')
+        self.event = Event.objects.create(
+            name='Limited Bootcamp',
+            category=self.cat,
+            venue=self.venue,
+            start_date='2026-09-10',
+            end_date='2026-09-11',
+            start_time='10:00:00',
+            end_time='16:00:00',
+            max_participants=1,
+            registration_deadline='2026-09-09',
+            description='Bootcamp with waitlist',
+            status='Active',
+            waiting_list_enabled=True
+        )
+        self.waiting_member = Member.objects.create(
+            event=self.event,
+            name='Waiting Student',
+            email='wait@example.com',
+            phone='1234567890',
+            department='CSE',
+            status='Pending'
+        )
+
+    def test_promote_waiting_list_member(self):
+        from event.models import Member, Ticket
+        response = self.client.post(reverse('promote_waiting_list', args=[self.event.id, self.waiting_member.id]), follow=True)
+        self.assertEqual(response.status_code, 200)
+        self.waiting_member.refresh_from_db()
+        self.assertEqual(self.waiting_member.status, 'Active')
+        self.assertTrue(Ticket.objects.filter(member=self.waiting_member).exists())
+
+    def test_attendance_csv_and_pdf_export(self):
+        # CSV export
+        res_csv = self.client.get(reverse('attendance_list'), {'export': 'csv'})
+        self.assertEqual(res_csv.status_code, 200)
+        self.assertEqual(res_csv['Content-Type'], 'text/csv')
+
+        # PDF export
+        res_pdf = self.client.get(reverse('attendance_list'), {'export': 'pdf'})
+        self.assertEqual(res_pdf.status_code, 200)
+        self.assertEqual(res_pdf['Content-Type'], 'application/pdf')
+
+
+
 
 
 

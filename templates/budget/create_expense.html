@@ -24,7 +24,7 @@
 </div>
 
 <!-- Form Card -->
-<div class="card shadow-sm border-0">
+<div class="card shadow-sm border-0 rounded-4">
     <div class="card-body p-4 p-md-5">
         <form action="{% url 'create_expense' %}" method="POST" enctype="multipart/form-data" novalidate>
             {% csrf_token %}
@@ -48,12 +48,18 @@
                 </div>
                 
                 <div class="col-12 mt-2">
-                    <div class="form-check form-switch p-3 bg-light rounded border">
-                        {{ form.approved }}
-                        <label class="form-check-label fw-semibold text-dark ms-2" for="id_approved">
-                            Approve Expense Immediately?
+                    <div class="rounded-4 p-3.5 p-md-3 bg-light border d-flex align-items-center justify-content-between gap-3">
+                        <label for="id_approved" class="mb-0 flex-grow-1" style="cursor: pointer;">
+                            <span class="fw-bold text-dark d-block small mb-0.5">
+                                Approve Expense Immediately?
+                            </span>
+                            <span class="d-block extra-small text-muted">
+                                Approved expenses immediately subtract from the event's remaining budget balance.
+                            </span>
                         </label>
-                        <span class="d-block small text-muted ms-4">Approved expenses immediately subtract from the event's remaining budget balance.</span>
+                        <div class="form-check form-switch m-0 d-flex align-items-center" style="font-size: 1.2rem;">
+                            {{ form.approved }}
+                        </div>
                     </div>
                 </div>
             </div>

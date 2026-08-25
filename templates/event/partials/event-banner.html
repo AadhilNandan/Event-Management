@@ -60,6 +60,13 @@
                     <i class="bi bi-share-fill me-1"></i> Share
                 </button>
 
+                <!-- One-click Approve Action for Pending Events (Staff / Admin) -->
+                {% if event.status == 'Pending' and request.user.is_staff %}
+                    <a href="{% url 'approve_event' event.id %}" class="btn btn-success rounded-pill px-4 py-2 fw-bold small shadow-sm">
+                        <i class="bi bi-check-circle-fill me-1"></i> Approve Event
+                    </a>
+                {% endif %}
+
                 <!-- Management Dropdown (Staff / Organizer) -->
                 {% if user_can_edit %}
                     <div class="dropdown">
@@ -70,6 +77,11 @@
                             <li>
                                 <a class="dropdown-item rounded-3 fw-semibold small py-2" href="{% url 'edit_event' event.id %}">
                                     <i class="bi bi-pencil-fill text-primary me-2"></i> Edit Event
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item rounded-3 fw-semibold small py-2" href="{% url 'event_waiting_list' event.id %}">
+                                    <i class="bi bi-clock-history text-warning me-2"></i> View Waitlist
                                 </a>
                             </li>
                             <li>

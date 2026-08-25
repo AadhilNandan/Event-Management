@@ -13,6 +13,11 @@ services:
       - postgres_data:/var/lib/postgresql/data
     ports:
       - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d eventmanagement"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
   redis:
     image: redis:7-alpine
@@ -20,6 +25,11 @@ services:
     restart: always
     ports:
       - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
   web:
     build: .
@@ -28,6 +38,11 @@ services:
     environment:
       - DEBUG=False
       - SECRET_KEY=django-production-insecure-ems-platform-2026-key
+      - ALLOWED_HOSTS=localhost,127.0.0.1,web
+      - CSRF_TRUSTED_ORIGINS=http://localhost:8000,http://127.0.0.1:8000
+      - SESSION_COOKIE_SECURE=False
+      - CSRF_COOKIE_SECURE=False
+      - SECURE_SSL_REDIRECT=False
       - DB_HOST=db
       - DB_NAME=eventmanagement
       - DB_USER=postgres
@@ -39,8 +54,10 @@ services:
     ports:
       - "8000:8000"
     depends_on:
-      - db
-      - redis
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     volumes:
       - media_volume:/app/media
 
@@ -52,6 +69,7 @@ services:
     environment:
       - DEBUG=False
       - SECRET_KEY=django-production-insecure-ems-platform-2026-key
+      - ALLOWED_HOSTS=localhost,127.0.0.1,web
       - DB_HOST=db
       - DB_NAME=eventmanagement
       - DB_USER=postgres
@@ -61,11 +79,16 @@ services:
       - CELERY_RESULT_BACKEND=redis://redis:6379/0
       - CELERY_TASK_ALWAYS_EAGER=False
     depends_on:
-      - db
-      - redis
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      web:
+        condition: service_started
     volumes:
       - media_volume:/app/media
 
 volumes:
   postgres_data:
   media_volume:
+

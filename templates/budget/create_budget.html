@@ -24,7 +24,7 @@
 </div>
 
 <!-- Form Card -->
-<div class="card shadow-sm border-0">
+<div class="card shadow-sm border-0 rounded-4">
     <div class="card-body p-4 p-md-5">
         <form action="{% url 'create_budget' %}" method="POST" novalidate>
             {% csrf_token %}

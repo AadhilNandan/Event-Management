@@ -162,7 +162,7 @@
 
             playBeepSound();
 
-            fetch("{% url 'checkin_api' %}", {
+            fetch("{% url 'api_checkin' %}", {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",

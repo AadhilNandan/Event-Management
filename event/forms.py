@@ -289,7 +289,7 @@ class VendorForm(forms.ModelForm):
             'email': forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'e.g. contact@vendor.com'}),
             'phone': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. +91 98765 43210'}),
             'address': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'Enter vendor address...'}),
-            'rating': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'e.g. 5'}),
+            'rating': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.1', 'min': '0', 'max': '5', 'placeholder': 'e.g. 4.5'}),
         }
 
     def clean_rating(self):
@@ -370,8 +370,8 @@ class ExpenseForm(forms.ModelForm):
             existing_spent = expenses_query.aggregate(Sum('amount'))['amount__sum'] or 0
             if existing_spent + amount > budget.total_amount:
                 raise forms.ValidationError(
-                    f"Budget Exceeded: Remaining budget balance is ${budget.total_amount - existing_spent}, "
-                    f"but current expense is ${amount}."
+                    f"Budget Exceeded: Remaining budget balance is ₹{budget.total_amount - existing_spent}, "
+                    f"but current expense is ₹{amount}."
                 )
         return cleaned_data
 

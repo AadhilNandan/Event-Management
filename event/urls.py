@@ -58,12 +58,12 @@ urlpatterns = [
     path('event/<int:pk>/edit/', views.edit_event, name='edit_event'),
     path('event/<int:pk>/delete/', views.delete_event, name='delete_event'),
     path('event/<int:pk>/duplicate/', views.duplicate_event, name='duplicate_event'),
+    path('event/<int:pk>/approve/', views.approve_event, name='approve_event'),
     path('event/<int:pk>/register/', views.event_self_register, name='event_self_register'),
     
     # Member CRUD
     path('member/', views.member_list, name='member_list'),
     path('member/add/', views.add_member, name='add_member'),
-    path('member/add-event-member/', views.add_member, name='add_event_member'),
     path('member/<int:pk>/', views.member_details, name='member_details'),
     path('member/<int:pk>/edit/', views.edit_member, name='edit_member'),
     path('member/<int:pk>/delete/', views.delete_member, name='delete_member'),
@@ -103,6 +103,7 @@ urlpatterns = [
     path('attendance/', views.attendance_list, name='attendance_list'),
     path('qr-scanner/', views.qr_scanner_view, name='qr_scanner'),
     path('event/<int:pk>/waiting-list/', views.event_waiting_list, name='event_waiting_list'),
+    path('event/<int:event_id>/waiting-list/promote/<int:member_id>/', views.promote_waiting_list_member, name='promote_waiting_list'),
     path('api/register/', views.api_register_list, name='api_register_list'),
     path('api/checkin/', views.api_checkin, name='api_checkin'),
     path('api/attendance/', views.api_attendance_log, name='api_attendance_log'),

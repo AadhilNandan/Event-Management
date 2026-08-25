@@ -15,9 +15,12 @@
         <h3 class="fw-extrabold text-dark mb-1">Events Schedule</h3>
         <p class="text-muted small mb-0">Browse, filter, and schedule campus events, conferences, and workshops.</p>
     </div>
-    <div class="d-flex gap-2">
+    <div class="d-flex flex-wrap gap-2">
         <a href="{% url 'event_calendar' %}" class="btn btn-outline-dark rounded-pill px-4 py-2 fw-bold small shadow-sm">
             <i class="bi bi-calendar-week me-1"></i> Calendar View
+        </a>
+        <a href="{% url 'completed_events' %}" class="btn btn-outline-secondary rounded-pill px-4 py-2 fw-bold small shadow-sm">
+            <i class="bi bi-patch-check me-1"></i> Completed Archive
         </a>
         {% if request.user.is_staff or request.user.profile.role == 'admin' or request.user.profile.role == 'organizer' %}
         <div class="dropdown">
@@ -193,6 +196,11 @@
                         </td>
                         <td class="py-3 text-end">
                             <div class="d-flex align-items-center justify-content-end gap-1">
+                                {% if event.status == 'Pending' and request.user.is_staff %}
+                                <a href="{% url 'approve_event' event.id %}?next={% url 'event_list' %}" class="btn btn-sm btn-success rounded-pill px-2.5 py-1 extra-small fw-bold" title="Approve & Activate Event">
+                                    <i class="bi bi-check-lg me-1"></i> Approve
+                                </a>
+                                {% endif %}
                                 <a href="{% url 'event_details' event.id %}" class="btn btn-sm btn-light rounded-circle" style="width: 32px; height: 32px;" title="View Details">
                                     <i class="bi bi-eye"></i>
                                 </a>

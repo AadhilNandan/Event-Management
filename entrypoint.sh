@@ -25,19 +25,20 @@ while True:
     echo "PostgreSQL is online!"
 fi
 
-# Apply migrations
-echo "Applying database migrations..."
-python manage.py migrate
-
-# Collect static files
-echo "Collecting static files..."
-python manage.py collectstatic --noinput
-
 # Run Celery worker or Gunicorn WSGI depending on command args
 if [ "$1" = "celery" ]; then
     echo "Booting up Celery Worker..."
     exec celery -A EventManagement worker --loglevel=info
 else
+    # Apply migrations
+    echo "Applying database migrations..."
+    python manage.py migrate --noinput
+
+    # Collect static files
+    echo "Collecting static files..."
+    python manage.py collectstatic --noinput
+
     echo "Booting up Gunicorn WSGI Web Server..."
     exec gunicorn EventManagement.wsgi:application --bind 0.0.0.0:8000 --workers 3
 fi
+
