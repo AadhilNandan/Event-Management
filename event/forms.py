@@ -355,24 +355,9 @@ class ExpenseForm(forms.ModelForm):
 
     def clean(self):
         cleaned_data = super().clean()
-        budget = cleaned_data.get('budget')
         amount = cleaned_data.get('amount')
-
-        if budget and amount:
-            if amount <= 0:
-                self.add_error('amount', 'Expense amount must be greater than zero.')
-
-            from django.db.models import Sum
-            expenses_query = Expense.objects.filter(budget=budget)
-            if self.instance and self.instance.pk:
-                expenses_query = expenses_query.exclude(pk=self.instance.pk)
-            
-            existing_spent = expenses_query.aggregate(Sum('amount'))['amount__sum'] or 0
-            if existing_spent + amount > budget.total_amount:
-                raise forms.ValidationError(
-                    f"Budget Exceeded: Remaining budget balance is ₹{budget.total_amount - existing_spent}, "
-                    f"but current expense is ₹{amount}."
-                )
+        if amount is not None and amount <= 0:
+            self.add_error('amount', 'Expense amount must be greater than zero.')
         return cleaned_data
 
 

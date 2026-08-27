@@ -60,16 +60,21 @@
             </div>
         </div>
     </div>
-    <!-- Card 3: Remaining Balance -->
+    <!-- Card 3: Remaining Balance / Deficit -->
     <div class="col-md-4">
         <div class="card shadow-sm border-0 h-100">
             <div class="card-body p-4 d-flex align-items-center">
-                <div class="{% if remaining < 100 %}bg-light-danger text-danger{% else %}bg-light-success text-success{% endif %} rounded-circle p-3 me-3 fs-3 d-flex align-items-center justify-content-center" style="width: 60px; height: 60px;">
-                    <i class="bi bi-piggy-bank"></i>
+                <div class="{% if is_over_budget %}bg-light-danger text-danger{% elif remaining < 100 %}bg-light-warning text-warning{% else %}bg-light-success text-success{% endif %} rounded-circle p-3 me-3 fs-3 d-flex align-items-center justify-content-center" style="width: 60px; height: 60px;">
+                    <i class="{% if is_over_budget %}bi bi-exclamation-triangle-fill{% else %}bi bi-piggy-bank{% endif %}"></i>
                 </div>
                 <div>
-                    <span class="text-muted small d-block mb-1">REMAINING BALANCE</span>
-                    <h3 class="fw-bold text-dark mb-0">₹{{ remaining }}</h3>
+                    <span class="text-muted small d-block mb-1">{% if is_over_budget %}OVER-BUDGET DEFICIT{% else %}REMAINING BALANCE{% endif %}</span>
+                    <h3 class="fw-bold {% if is_over_budget %}text-danger{% elif remaining < 100 %}text-warning{% else %}text-dark{% endif %} mb-0">
+                        {% if is_over_budget %}-₹{{ over_amount }}{% else %}₹{{ remaining }}{% endif %}
+                    </h3>
+                    {% if is_over_budget %}
+                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle extra-small mt-1">Exceeded by ₹{{ over_amount }}</span>
+                    {% endif %}
                 </div>
             </div>
         </div>
@@ -79,15 +84,37 @@
 <!-- Visual Progress Card -->
 <div class="card shadow-sm border-0 mb-4">
     <div class="card-body p-4">
-        <h6 class="fw-bold text-dark mb-2">Spending Progress Profile</h6>
-        <div class="progress mb-2" style="height: 15px; border-radius: 8px;">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+            <h6 class="fw-bold text-dark mb-0">Spending Progress Profile</h6>
+            {% if is_over_budget %}
+            <span class="badge bg-danger text-white px-2.5 py-1 fw-bold extra-small">
+                <i class="bi bi-exclamation-octagon me-1"></i>Over Budget ({{ spent_percent }}% Used)
+            </span>
+            {% endif %}
+        </div>
+        <div class="progress mb-2" style="height: 16px; border-radius: 8px;">
+            {% if is_over_budget %}
+            <div class="progress-bar bg-danger progress-bar-striped progress-bar-animated" role="progressbar" style="width: 100%" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100">
+                100% Spent (+₹{{ over_amount }} Deficit)
+            </div>
+            {% else %}
             <div class="progress-bar bg-success" role="progressbar" style="width: {{ spent_percent }}%" aria-valuenow="{{ spent_percent }}" aria-valuemin="0" aria-valuemax="100">Approved ({{ spent_percent }}%)</div>
             <div class="progress-bar bg-warning" role="progressbar" style="width: {{ pending_percent }}%" aria-valuenow="{{ pending_percent }}" aria-valuemin="0" aria-valuemax="100">Pending ({{ pending_percent }}%)</div>
+            {% endif %}
         </div>
         <div class="d-flex justify-content-between small text-muted">
-            <span>Approved Spent: ₹{{ total_spent }}</span>
-            <span>Budget Cap: ₹{{ budget.total_amount }}</span>
+            <span>Approved Spent: <strong>₹{{ total_spent }}</strong></span>
+            <span>Budget Cap: <strong>₹{{ budget.total_amount }}</strong></span>
         </div>
+
+        {% if is_over_budget %}
+        <div class="alert alert-danger d-flex align-items-center gap-2 mt-3 mb-0 py-2.5 px-3 rounded-3">
+            <i class="bi bi-exclamation-triangle-fill fs-5 text-danger flex-shrink-0"></i>
+            <div class="small">
+                <strong>Budget Exceeded Alert:</strong> Approved expenses for <strong>{{ budget.event.name }}</strong> have surpassed the allocated cap of <strong>₹{{ budget.total_amount }}</strong> by <span class="badge bg-danger text-white fw-bold">₹{{ over_amount }}</span> (Total Spent: ₹{{ total_spent }}).
+            </div>
+        </div>
+        {% endif %}
     </div>
 </div>
 

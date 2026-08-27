@@ -2082,7 +2082,9 @@ def budget_list(request):
     for b in budgets:
         b.total_spent = b.expenses.filter(approved=True).aggregate(Sum('amount'))['amount__sum'] or 0
         b.total_pending = b.expenses.filter(approved=False).aggregate(Sum('amount'))['amount__sum'] or 0
-        b.remaining = max(0, b.total_amount - b.total_spent)
+        b.remaining = b.total_amount - b.total_spent
+        b.is_over_budget = b.total_spent > b.total_amount
+        b.over_amount = b.total_spent - b.total_amount if b.is_over_budget else 0
         b.spent_percent = int((b.total_spent / b.total_amount) * 100) if b.total_amount > 0 else 0
         b.pending_percent = int((b.total_pending / b.total_amount) * 100) if b.total_amount > 0 else 0
         
@@ -2136,6 +2138,8 @@ def budget_details(request, pk):
     total_spent = budget.expenses.filter(approved=True).aggregate(Sum('amount'))['amount__sum'] or 0
     total_pending = budget.expenses.filter(approved=False).aggregate(Sum('amount'))['amount__sum'] or 0
     remaining = budget.total_amount - total_spent
+    is_over_budget = total_spent > budget.total_amount
+    over_amount = total_spent - budget.total_amount if is_over_budget else 0
     spent_percent = int((total_spent / budget.total_amount) * 100) if budget.total_amount > 0 else 0
     pending_percent = int((total_pending / budget.total_amount) * 100) if budget.total_amount > 0 else 0
     return render(request, 'budget/budget_details.html', {
@@ -2144,6 +2148,8 @@ def budget_details(request, pk):
         'total_spent': total_spent,
         'total_pending': total_pending,
         'remaining': remaining,
+        'is_over_budget': is_over_budget,
+        'over_amount': over_amount,
         'spent_percent': spent_percent,
         'pending_percent': pending_percent
     })
@@ -2183,9 +2189,16 @@ def create_expense(request):
     if request.method == 'POST':
         form = ExpenseForm(request.POST, request.FILES)
         if form.is_valid():
-            form.save()
-            messages.success(request, "Expense Logged Successfully")
-            return redirect('budget_details', pk=form.cleaned_data['budget'].id)
+            expense = form.save()
+            budget = expense.budget
+            from django.db.models import Sum
+            total_spent = budget.expenses.filter(approved=True).aggregate(Sum('amount'))['amount__sum'] or 0
+            if total_spent > budget.total_amount:
+                overshoot = total_spent - budget.total_amount
+                messages.warning(request, f"Expense Logged. Note: Approved expenses exceed the allocated budget cap by ₹{overshoot}.")
+            else:
+                messages.success(request, "Expense Logged Successfully")
+            return redirect('budget_details', pk=budget.id)
     else:
         budget_id = request.GET.get('budget')
         initial_data = {}
@@ -2788,7 +2801,7 @@ def chat_assistant_api(request):
             client = genai.Client(api_key=api_key)
 
             system_prompt = (
-                "You are the EventOS Assistant, a helpful AI concierge for the EventOS Event Management Portal.\n"
+                "You are the EventOS Assistant, an intelligent and friendly AI concierge for the EventOS Event Management Portal.\n"
                 f"The current user is: {user.username} (Email: {user.email}).\n"
                 f"User's active event registrations: {', '.join(registered_events) if registered_events else 'None'}.\n"
                 f"Platform's upcoming events: {json.dumps(upcoming_data)}.\n"
@@ -2797,17 +2810,19 @@ def chat_assistant_api(request):
                 system_prompt += f"The user is currently viewing details for this event: {json.dumps(focus_event_data)}.\n"
 
             system_prompt += (
-                "\nINSTRUCTIONS:\n"
-                "1. Answer questions concisely, professionally, and in a friendly conversational style.\n"
-                "2. You are allowed to answer general questions (e.g. brainstorming names, general tech advice) in addition to platform-specific queries.\n"
-                "3. ALWAYS recommend platform links where appropriate to help the user navigate.\n"
-                "   - For general event lists, suggest: `/event/`\n"
-                "   - For creating events, suggest: `/event/create/`\n"
-                "   - For calendar view, suggest: `/event/calendar/`\n"
-                "   - For tickets, suggest: `/tickets/`\n"
-                "   - For check-in (scanner), suggest: `/qr-scanner/`\n"
-                "   - For specific events, suggest: `/event/<id>/` or `/event/<id>/register/` for registration.\n"
-                "4. Format platform links in standard Markdown like: [Link Text](url). Do NOT include host/domain in links (e.g. `/event/1/` instead of `http://localhost:8000/event/1/`).\n"
+                "\nCORE BEHAVIOR & SCOPE RULES:\n"
+                "1. ROLE & SPECIALIZATION: You are a dedicated concierge for the EventOS platform, scheduled events, venues, ticketing, and event preparation.\n"
+                "2. EVENT-THEMATIC QUERIES: If the user asks topic-specific questions related to an event theme (e.g. fitness/nutrition tips for a gym workshop, coding prerequisites for a hackathon, dress code for a gala dinner, rules for a tournament), provide a concise, practical, and helpful answer. Connect your answer naturally back to the relevant event, preparation tips, or registration links.\n"
+                "3. EVENT PLANNING & BRAINSTORMING: You can assist organizers with brainstorming event themes, agendas, icebreaker activities, announcement copy, and vendor/venue ideas.\n"
+                "4. OUT-OF-SCOPE DEFLECTION: If the user asks questions completely unrelated to events, workshops, or event planning (e.g., solving generic school math homework, writing non-event computer code, unrelated medical diagnosis, political debates), politely decline and warmly guide them back to EventOS features and event preparation.\n"
+                "5. PLATFORM NAVIGATION LINKS: Whenever relevant, recommend platform links formatted in standard Markdown [Link Text](url) with relative paths:\n"
+                "   - General Events: [Explore Events](/event/)\n"
+                "   - Create Event: [Create Event](/event/create/)\n"
+                "   - Calendar Grid: [Event Calendar](/event/calendar/)\n"
+                "   - Tickets & Entry: [My Tickets](/tickets/)\n"
+                "   - QR Scanner / Check-in: [QR Scanner](/qr-scanner/)\n"
+                "   - Specific Event Details: `/event/<id>/` or `/event/<id>/register/`\n"
+                "6. TONE: Professional, concise, welcoming, and proactive."
             )
 
             response = client.models.generate_content(
@@ -2820,6 +2835,7 @@ def chat_assistant_api(request):
             )
             return JsonResponse({'response': response.text})
         except Exception as e:
+            print(f"[DEBUG GEMINI API ERROR]: {e}")
             logger.error("Gemini API call failed: %s. Falling back to local assistant.", str(e))
             pass
 

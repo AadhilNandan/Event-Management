@@ -69,9 +69,9 @@
                             <h5 class="fw-extrabold text-dark mb-0">₹{{ budget.total_amount }}</h5>
                         </div>
                         <div class="col-6 text-end">
-                            <span class="text-muted extra-small d-block fw-bold text-uppercase">Remaining</span>
-                            <h5 class="fw-extrabold mb-0 {% if budget.remaining < 100 %}text-danger{% else %}text-success{% endif %}">
-                                ₹{{ budget.remaining }}
+                            <span class="text-muted extra-small d-block fw-bold text-uppercase">{% if budget.is_over_budget %}Deficit{% else %}Remaining{% endif %}</span>
+                            <h5 class="fw-extrabold mb-0 {% if budget.is_over_budget or budget.remaining < 100 %}text-danger{% else %}text-success{% endif %}">
+                                {% if budget.is_over_budget %}-₹{{ budget.over_amount }}{% else %}₹{{ budget.remaining }}{% endif %}
                             </h5>
                         </div>
                     </div>
@@ -80,10 +80,10 @@
                     <div class="mb-2">
                         <div class="d-flex justify-content-between extra-small text-muted mb-1 fw-bold">
                             <span>Spent: ₹{{ budget.total_spent }}</span>
-                            <span>{{ budget.spent_percent }}%</span>
+                            <span class="{% if budget.is_over_budget %}text-danger{% endif %}">{{ budget.spent_percent }}%{% if budget.is_over_budget %} (Over){% endif %}</span>
                         </div>
                         <div class="progress rounded-pill" style="height: 8px; background-color: #E4E4E7;">
-                            <div class="progress-bar bg-dark rounded-pill" role="progressbar" style="width: {{ budget.spent_percent }}%"></div>
+                            <div class="progress-bar {% if budget.is_over_budget %}bg-danger{% else %}bg-dark{% endif %} rounded-pill" role="progressbar" style="width: {% if budget.is_over_budget %}100{% else %}{{ budget.spent_percent }}{% endif %}%"></div>
                         </div>
                         {% if budget.total_pending > 0 %}
                         <div class="text-warning extra-small mt-1.5 fw-semibold">
@@ -149,15 +149,15 @@
                         </td>
                         <td class="py-3 fw-extrabold text-dark">₹{{ budget.total_amount }}</td>
                         <td class="py-3 fw-bold text-dark">₹{{ budget.total_spent }}</td>
-                        <td class="py-3 fw-bold {% if budget.remaining < 100 %}text-danger{% else %}text-success{% endif %}">
-                            ₹{{ budget.remaining }}
+                        <td class="py-3 fw-bold {% if budget.is_over_budget or budget.remaining < 100 %}text-danger{% else %}text-success{% endif %}">
+                            {% if budget.is_over_budget %}-₹{{ budget.over_amount }} <span class="badge bg-danger-subtle text-danger extra-small">Over</span>{% else %}₹{{ budget.remaining }}{% endif %}
                         </td>
                         <td class="py-3" style="width: 140px;">
                             <div class="d-flex justify-content-between extra-small text-muted mb-1 fw-bold">
-                                <span>{{ budget.spent_percent }}%</span>
+                                <span class="{% if budget.is_over_budget %}text-danger{% endif %}">{{ budget.spent_percent }}%</span>
                             </div>
                             <div class="progress rounded-pill" style="height: 6px; background-color: #E4E4E7;">
-                                <div class="progress-bar bg-dark rounded-pill" role="progressbar" style="width: {{ budget.spent_percent }}%"></div>
+                                <div class="progress-bar {% if budget.is_over_budget %}bg-danger{% else %}bg-dark{% endif %} rounded-pill" role="progressbar" style="width: {% if budget.is_over_budget %}100{% else %}{{ budget.spent_percent }}{% endif %}%"></div>
                             </div>
                         </td>
                         <td class="py-3 text-end">
