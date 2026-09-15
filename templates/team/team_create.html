@@ -1,0 +1,83 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Create Team — {{ event.name }} | EventOS{% endblock %}
+
+{% block breadcrumbs %}
+<li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Home</a></li>
+<li class="breadcrumb-item"><a href="{% url 'event_list' %}">Events</a></li>
+<li class="breadcrumb-item"><a href="{% url 'event_details' event.id %}">{{ event.name|truncatechars:20 }}</a></li>
+<li class="breadcrumb-item active" aria-current="page">Create Team</li>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-7">
+            <div class="card shadow-sm border-0" style="border-radius: 16px;">
+                <div class="card-header bg-primary bg-gradient text-white p-4" style="border-top-left-radius: 16px; border-top-right-radius: 16px;">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="bg-white text-primary rounded-circle p-3 d-flex align-items-center justify-content-center" style="width: 54px; height: 54px;">
+                            <i class="bi bi-people-fill fs-3"></i>
+                        </div>
+                        <div>
+                            <h4 class="fw-bold mb-0">Register Your Team</h4>
+                            <p class="mb-0 text-white-50 small">{{ event.name }}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-body p-4 p-md-5">
+                    <!-- Team Size Rules -->
+                    <div class="row g-3 mb-4">
+                        <div class="col-6">
+                            <div class="p-3 bg-light rounded border text-center">
+                                <span class="text-muted small text-uppercase fw-semibold d-block">Minimum Members</span>
+                                <h4 class="fw-bold text-primary mb-0">{{ event.min_team_size|default:"1" }}</h4>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="p-3 bg-light rounded border text-center">
+                                <span class="text-muted small text-uppercase fw-semibold d-block">Maximum Members</span>
+                                <h4 class="fw-bold text-dark mb-0">{{ event.max_team_size|default:"4" }}</h4>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label class="form-label fw-bold text-dark">Team Name <span class="text-danger">*</span></label>
+                            {{ form.team_name }}
+                            <div class="form-text">Choose a unique, creative name for your hackathon/competition team.</div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold text-dark">Project Link / Repo (Optional)</label>
+                            {{ form.project_link }}
+                            <div class="form-text">You can add or update your GitHub repository or Devpost submission URL anytime later.</div>
+                        </div>
+
+                        <div class="p-3 bg-light rounded border mb-4">
+                            <h6 class="fw-bold text-dark mb-2"><i class="bi bi-info-circle-fill text-primary me-2"></i>How Team Registration Works:</h6>
+                            <ol class="small text-muted mb-0 ps-3">
+                                <li>As team leader, creating this team generates a shareable <strong>6-character invite code</strong>.</li>
+                                <li>Send the invite code to your teammates so they can join.</li>
+                                <li>Once your team reaches <strong>{{ event.min_team_size|default:"1" }} members</strong>, your team registration is officially confirmed and individual tickets are issued.</li>
+                            </ol>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                            <a href="{% url 'event_details' event.id %}" class="btn btn-outline-secondary rounded-pill px-4">
+                                Cancel
+                            </a>
+                            <button type="submit" class="btn btn-primary rounded-pill px-4 shadow-sm fw-semibold">
+                                <i class="bi bi-check2-circle me-1"></i>Create Team & Get Invite Code
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

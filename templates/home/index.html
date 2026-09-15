@@ -11,13 +11,31 @@
     <!-- Bootstrap Icons CDN -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     
-    <!-- Custom CSS -->
+    <!-- Favicons & Brand Icons -->
     {% load static %}
+    <link rel="icon" type="image/x-icon" href="{% static 'images/favicon.ico' %}">
+    <link rel="icon" type="image/png" sizes="96x96" href="{% static 'images/favicon-96x96.png' %}">
+    <link rel="icon" type="image/svg+xml" href="{% static 'images/favicon.svg' %}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'images/apple-touch-icon.png' %}">
+    <link rel="manifest" href="{% static 'images/site.webmanifest' %}">
+
+    <!-- Custom CSS -->
     <link rel="stylesheet" href="{% static 'css/style.css' %}">
     <style>
         .hero-section {
             padding: 5rem 1.5rem 5rem 1.5rem;
             border-bottom: 1px solid var(--border-color);
+        }
+        .hero-logo-img {
+            max-height: 95px;
+            width: auto;
+            max-width: 90%;
+            margin-bottom: 1.5rem;
+            filter: drop-shadow(0 10px 15px rgba(37, 99, 235, 0.08));
+            transition: transform 0.3s ease;
+        }
+        .hero-logo-img:hover {
+            transform: scale(1.02);
         }
         .hero-title {
             font-size: 3.5rem;
@@ -40,7 +58,7 @@
             display: flex;
             justify-content: center;
             gap: 1rem;
-            margin-bottom: 4rem;
+            margin-bottom: 1rem;
         }
         .browser-mockup {
             max-width: 960px;
@@ -87,6 +105,9 @@
             white-space: nowrap;
         }
         @media (max-width: 768px) {
+            .hero-logo-img {
+                max-height: 65px;
+            }
             .hero-title {
                 font-size: 2.5rem;
             }
@@ -153,9 +174,9 @@
     <!-- Simple Navbar -->
     <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom py-3">
         <div class="container">
-            <a class="navbar-brand d-flex align-items-center gap-2 fw-bold text-dark" href="#">
-                <i class="bi bi-calendar-event-fill text-primary"></i>
-                <span>EventOS Portal</span>
+            <a class="navbar-brand d-flex align-items-center gap-2 fw-bold text-dark" href="/">
+                <img src="{% static 'images/logo-icon.png' %}" alt="EventOS" width="34" height="34" class="rounded-2 shadow-sm">
+                <span class="fs-5 tracking-tight">EventOS</span>
             </a>
             <div class="ms-auto">
                 <a href="{% url 'login' %}" class="btn btn-primary px-4 fw-semibold small hover-scale">
@@ -168,7 +189,9 @@
     <!-- Hero Section -->
     <section class="hero-section bg-mesh-gradient">
         <div class="container text-center">
-            <h1 class="hero-title text-gradient-primary">EventOS</h1>
+            <div>
+                <img src="{% static 'images/logo.png' %}" alt="EventOS" class="hero-logo-img">
+            </div>
             <p class="hero-subtitle">
                 Organize categories, schedule events, coordinate rosters, and keep track of registered student records with ease.
             </p>

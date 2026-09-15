@@ -1,0 +1,97 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Issue Certificates — {{ event.name }} | EventOS{% endblock %}
+
+{% block breadcrumbs %}
+<li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Home</a></li>
+<li class="breadcrumb-item"><a href="{% url 'event_list' %}">Events</a></li>
+<li class="breadcrumb-item"><a href="{% url 'event_details' event.id %}">{{ event.name|truncatechars:20 }}</a></li>
+<li class="breadcrumb-item active" aria-current="page">Issue Certificates</li>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-0" style="border-radius: 16px;">
+                <div class="card-header bg-primary bg-gradient text-white p-4" style="border-top-left-radius: 16px; border-top-right-radius: 16px;">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="bg-white text-primary rounded-circle p-3 d-flex align-items-center justify-content-center" style="width: 54px; height: 54px;">
+                            <i class="bi bi-award-fill fs-3"></i>
+                        </div>
+                        <div>
+                            <h4 class="fw-bold mb-0">Bulk Certificate Generator</h4>
+                            <p class="mb-0 text-white-50 small">{{ event.name }}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-body p-4 p-md-5">
+                    <!-- Status Checks -->
+                    <div class="row g-3 mb-4">
+                        <div class="col-sm-6">
+                            <div class="p-3 bg-light rounded border">
+                                <span class="text-muted small text-uppercase fw-semibold d-block mb-1">Event Status</span>
+                                <span class="badge {% if event.status == 'Completed' %}bg-success{% else %}bg-warning text-dark{% endif %} px-3 py-2 fs-6">
+                                    {{ event.status }}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="p-3 bg-light rounded border">
+                                <span class="text-muted small text-uppercase fw-semibold d-block mb-1">Checked-In Attendees</span>
+                                <h4 class="fw-bold text-dark mb-0"><i class="bi bi-people-fill text-primary me-2"></i>{{ attended_count }}</h4>
+                            </div>
+                        </div>
+                    </div>
+
+                    {% if existing_certs > 0 %}
+                    <div class="alert alert-info d-flex align-items-center mb-4" role="alert">
+                        <i class="bi bi-info-circle-fill fs-4 me-3"></i>
+                        <div>
+                            <strong>{{ existing_certs }} certificates</strong> have already been generated for this event. Generating again will issue any missing certificates or update existing templates.
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    {% if attended_count == 0 %}
+                    <div class="alert alert-warning d-flex align-items-center mb-4" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill fs-4 me-3"></i>
+                        <div>
+                            <strong>No checked-in attendees found.</strong> Certificates are issued exclusively to participants who were verified at the event check-in desk.
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="mb-4">
+                            <label class="form-label fw-bold text-dark">Certificate Type to Issue</label>
+                            {{ form.certificate_type }}
+                            <div class="form-text">Choose whether to issue Participation, Merit (Prize Winners), or Organization credentials.</div>
+                        </div>
+
+                        <div class="p-3 bg-light rounded border mb-4">
+                            <h6 class="fw-bold text-dark mb-2"><i class="bi bi-gear-fill text-primary me-2"></i>Generation Process:</h6>
+                            <ul class="small text-muted mb-0 ps-3">
+                                <li>Asynchronously generates high-resolution PDF certificates with ReportLab.</li>
+                                <li>Generates unique cryptographic QR verification tokens.</li>
+                                <li>Immediately makes credentials available in participants' "My Certificates" wallets.</li>
+                            </ul>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                            <a href="{% url 'event_details' event.id %}" class="btn btn-outline-secondary rounded-pill px-4">
+                                Cancel
+                            </a>
+                            <button type="submit" class="btn btn-primary rounded-pill px-4 shadow-sm" {% if attended_count == 0 and not existing_certs %}disabled{% endif %}>
+                                <i class="bi bi-lightning-charge-fill me-1"></i>Generate Certificates for All Attended
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

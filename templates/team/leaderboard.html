@@ -1,0 +1,155 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Leaderboard — {{ event.name }} | EventOS{% endblock %}
+
+{% block breadcrumbs %}
+<li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Home</a></li>
+<li class="breadcrumb-item"><a href="{% url 'event_list' %}">Events</a></li>
+<li class="breadcrumb-item"><a href="{% url 'event_details' event.id %}">{{ event.name|truncatechars:20 }}</a></li>
+<li class="breadcrumb-item active" aria-current="page">Leaderboard</li>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Header Banner -->
+    <div class="card shadow-sm border-0 mb-4 overflow-hidden" style="border-radius: 16px;">
+        <div class="bg-dark bg-gradient text-white p-4 p-md-5 position-relative">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 position-relative" style="z-index: 2;">
+                <div>
+                    <span class="badge bg-warning text-dark text-uppercase px-3 py-1 fw-bold rounded-pill mb-2">
+                        <i class="bi bi-trophy-fill me-1"></i>Official Standings
+                    </span>
+                    <h2 class="fw-bold mb-1">{{ event.name }} — Leaderboard</h2>
+                    <p class="mb-0 text-white-50">Celebrating innovation, project execution, and top team rankings.</p>
+                </div>
+                <div class="d-flex gap-2">
+                    {% if is_staff %}
+                    <a href="{% url 'manage_leaderboard' event.id %}" class="btn btn-warning rounded-pill fw-bold text-dark shadow-sm">
+                        <i class="bi bi-pencil-square me-1"></i>Manage Standings
+                    </a>
+                    {% endif %}
+                    <a href="{% url 'event_details' event.id %}" class="btn btn-outline-light rounded-pill">
+                        <i class="bi bi-arrow-left me-1"></i>Back to Event
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Podium for Top 3 (if ranked teams exist) -->
+    {% if ranked_teams %}
+    <div class="row justify-content-center g-4 mb-5">
+        {% for team in ranked_teams|slice:":3" %}
+        <div class="col-md-4 col-lg-3 {% if forloop.counter == 1 %}order-md-2{% elif forloop.counter == 2 %}order-md-1{% else %}order-md-3{% endif %}">
+            <div class="card shadow border-0 text-center h-100 overflow-hidden" style="border-radius: 20px; {% if forloop.counter == 1 %}border-top: 6px solid #F59E0B !important; transform: scale(1.05);{% elif forloop.counter == 2 %}border-top: 6px solid #94A3B8 !important;{% else %}border-top: 6px solid #B45309 !important;{% endif %}">
+                <div class="card-body p-4 d-flex flex-column justify-content-between">
+                    <div>
+                        <!-- Podium Medal Badge -->
+                        <div class="d-inline-flex align-items-center justify-content-center rounded-circle mx-auto mb-3 shadow-sm" 
+                             style="width: 64px; height: 64px; {% if forloop.counter == 1 %}background: #FEF3C7; color: #D97706;{% elif forloop.counter == 2 %}background: #F1F5F9; color: #64748B;{% else %}background: #FFEDD5; color: #C2410C;{% endif %}">
+                            <i class="bi {% if forloop.counter == 1 %}bi-trophy-fill fs-2{% else %}bi-award-fill fs-2{% endif %}"></i>
+                        </div>
+                        <h6 class="text-uppercase fw-bold mb-1 {% if forloop.counter == 1 %}text-warning{% elif forloop.counter == 2 %}text-secondary{% else %}text-danger{% endif %}">
+                            {% if forloop.counter == 1 %}1st Place / Winner{% elif forloop.counter == 2 %}2nd Place / Runner-Up{% else %}3rd Place{% endif %}
+                        </h6>
+                        <h4 class="fw-bold text-dark mb-2">{{ team.team_name }}</h4>
+                        <p class="text-muted small mb-3">Leader: {{ team.team_leader.get_full_name|default:team.team_leader.username }}</p>
+                    </div>
+
+                    <div>
+                        {% if team.project_link %}
+                        <a href="{{ team.project_link }}" target="_blank" class="btn btn-sm btn-outline-primary rounded-pill w-100 mb-2">
+                            <i class="bi bi-github me-1"></i>View Submission
+                        </a>
+                        {% endif %}
+                        <a href="{% url 'team_detail' team.id %}" class="btn btn-sm btn-light rounded-pill w-100">
+                            View Team
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Full Standings Table -->
+    <div class="card shadow-sm border-0" style="border-radius: 16px;">
+        <div class="card-header bg-white py-3 px-4 border-bottom d-flex justify-content-between align-items-center">
+            <h5 class="fw-bold text-dark mb-0">
+                <i class="bi bi-list-ol me-2 text-primary"></i>Complete Team Standings
+            </h5>
+            <span class="badge bg-light text-dark">{{ teams|length }} Registered Teams</span>
+        </div>
+
+        <div class="card-body p-0">
+            {% if teams %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-4" style="width: 100px;">Rank</th>
+                            <th>Team Name</th>
+                            <th>Leader & Members</th>
+                            <th>Project Submission</th>
+                            <th>Status</th>
+                            <th class="text-end pe-4">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for team in teams %}
+                        <tr>
+                            <td class="ps-4">
+                                {% if team.rank == 1 %}
+                                <span class="badge bg-warning text-dark px-3 py-2 fw-bold"><i class="bi bi-trophy-fill me-1"></i>1st</span>
+                                {% elif team.rank == 2 %}
+                                <span class="badge bg-secondary text-white px-3 py-2 fw-bold">2nd</span>
+                                {% elif team.rank == 3 %}
+                                <span class="badge bg-bronze text-dark px-3 py-2 fw-bold" style="background-color: #FED7AA;">3rd</span>
+                                {% elif team.rank %}
+                                <span class="badge bg-light text-dark px-3 py-2 border fw-bold">#{{ team.rank }}</span>
+                                {% else %}
+                                <span class="text-muted small ps-2">—</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <strong class="text-dark">{{ team.team_name }}</strong>
+                            </td>
+                            <td>
+                                <div><small class="fw-semibold">{{ team.team_leader.get_full_name|default:team.team_leader.username }}</small> <span class="text-muted small">(Leader)</span></div>
+                                <small class="text-muted">{{ team.member_count }} confirmed member(s)</small>
+                            </td>
+                            <td>
+                                {% if team.project_link %}
+                                <a href="{{ team.project_link }}" target="_blank" class="btn btn-sm btn-outline-secondary rounded-pill py-1 px-3">
+                                    <i class="bi bi-link-45deg me-1"></i>Project Demo / Code
+                                </a>
+                                {% else %}
+                                <span class="text-muted small">No link submitted</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="badge {% if team.status == 'Registered' %}bg-success-subtle text-success{% else %}bg-warning-subtle text-warning{% endif %} rounded-pill px-3 py-1">
+                                    {{ team.status }}
+                                </span>
+                            </td>
+                            <td class="text-end pe-4">
+                                <a href="{% url 'team_detail' team.id %}" class="btn btn-sm btn-light rounded-pill">
+                                    <i class="bi bi-eye"></i> Details
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5 text-muted">
+                <i class="bi bi-people fs-1 mb-2 text-muted"></i>
+                <p class="mb-0">No teams have registered for this event yet.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

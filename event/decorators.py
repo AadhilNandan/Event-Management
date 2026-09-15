@@ -14,8 +14,6 @@ def role_required(*allowed_roles):
             user_role = profile.role if profile else ('organizer' if user.is_staff else 'participant')
             if user_role in allowed_roles:
                 return view_func(request, *args, **kwargs)
-            if user.is_staff and any(r in ['admin', 'organizer'] for r in allowed_roles):
-                return view_func(request, *args, **kwargs)
             roles_str = ', '.join(allowed_roles)
             raise PermissionDenied(f"Access Denied: Requires one of the following roles: {roles_str}.")
         return _wrapped_view

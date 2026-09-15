@@ -1,0 +1,385 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Admin &amp; Organizer Dashboard | EventOS{% endblock %}
+
+{% block breadcrumbs %}
+<li class="breadcrumb-item active" aria-current="page">Dashboard</li>
+{% endblock %}
+
+{% block content %}
+<!-- Welcome Header -->
+<div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
+    <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+            <h2 class="fw-extrabold text-dark mb-0 tracking-tight" style="font-weight: 800; font-size: 2rem;">
+                Hello {{ request.user.first_name|default:request.user.username|capfirst }}
+            </h2>
+            <span class="badge {% if is_admin_role %}bg-danger-subtle text-danger{% else %}bg-purple-subtle text-purple{% endif %} rounded-pill px-3 py-1.5 small fw-bold text-uppercase" style="letter-spacing: 0.05em; {% if not is_admin_role %}background-color: #EDE9FE; color: #6D28D9;{% endif %}">
+                <i class="bi {% if is_admin_role %}bi-shield-check{% else %}bi-person-workspace{% endif %} me-1"></i>
+                {% if is_admin_role %}Institutional Admin{% else %}Event Organizer{% endif %}
+            </span>
+        </div>
+        <p class="text-muted small mb-0">
+            {% if is_admin_role %}
+            Institutional operational overview, system-wide financial ledgers, and platform metrics.
+            {% else %}
+            Operational management for events, registrations, and budgets assigned to your portfolio.
+            {% endif %}
+        </p>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <button type="button" class="btn btn-light rounded-pill border px-3 py-2 fw-semibold text-muted small shadow-sm" onclick="location.reload()">
+            <i class="bi bi-arrow-clockwise me-1"></i> Refresh
+        </button>
+        <a href="{% url 'create_event' %}" class="btn btn-dark rounded-pill px-3 py-2 fw-semibold small shadow-sm">
+            <i class="bi bi-plus-lg me-1"></i> New Event
+        </a>
+    </div>
+</div>
+
+<!-- Top Stat Row: Pastel & Dark Cards -->
+<div class="row g-4 mb-4">
+    <!-- Card 1: Total Categories (Peach) -->
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="card-aether-peach h-100 d-flex flex-column justify-content-between">
+            <div>
+                <span class="text-dark fw-semibold small d-block mb-1">{% if is_admin_role %}Total Categories{% else %}Active Categories{% endif %}</span>
+                <span class="text-muted extra-small d-block mb-3">{% if is_admin_role %}Global Classifications{% else %}In Your Events{% endif %}</span>
+                <h1 class="fw-extrabold text-dark mb-0 count-num" data-target="{{ total_categories }}">0</h1>
+            </div>
+            <div class="d-flex align-items-center justify-content-between mt-4">
+                <span class="badge bg-white text-dark rounded-pill px-2.5 py-1.5 fw-bold extra-small border">
+                    <i class="bi bi-folder-fill me-1 text-warning"></i> Active Pool
+                </span>
+                {% if request.user.is_staff %}
+                <a href="{% url 'category_list' %}" class="btn-circle-arrow" title="View Categories">
+                    <i class="bi bi-arrow-up-right"></i>
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Card 2: Total Events (Periwinkle Blue) -->
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="card-aether-blue h-100 d-flex flex-column justify-content-between">
+            <div>
+                <span class="text-dark fw-semibold small d-block mb-1">{% if is_admin_role %}Total Events{% else %}Managed Events{% endif %}</span>
+                <span class="text-muted extra-small d-block mb-3">{% if is_admin_role %}Platform Conferences &amp; Meets{% else %}Created &amp; Co-Organized{% endif %}</span>
+                <h1 class="fw-extrabold text-dark mb-0 count-num" data-target="{{ total_events }}">0</h1>
+            </div>
+            <div class="d-flex align-items-center justify-content-between mt-4">
+                <span class="badge bg-white text-dark rounded-pill px-2.5 py-1.5 fw-bold extra-small border">
+                    <i class="bi bi-calendar-check-fill me-1 text-primary"></i> {{ active_events_count }} Active
+                </span>
+                <a href="{% url 'event_list' %}" class="btn-circle-arrow" title="View Events">
+                    <i class="bi bi-arrow-up-right"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Card 3: Members / Registrants (Lavender) - Conditionally Scoped -->
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="card-aether-lavender h-100 d-flex flex-column justify-content-between">
+            <div>
+                <span class="text-dark fw-semibold small d-block mb-1">{{ members_label }}</span>
+                <span class="text-muted extra-small d-block mb-3">{{ members_sub }}</span>
+                <h1 class="fw-extrabold text-dark mb-0 count-num" data-target="{{ total_members }}">0</h1>
+            </div>
+            <div class="d-flex align-items-center justify-content-between mt-4">
+                <span class="badge bg-white text-dark rounded-pill px-2.5 py-1.5 fw-bold extra-small border">
+                    <i class="bi bi-people-fill me-1 text-purple" style="color: #8B5CF6;"></i>
+                    {% if is_admin_role %}Institutional{% else %}Managed Scope{% endif %}
+                </span>
+                {% if is_admin_role %}
+                <a href="{% url 'member_list' %}" class="btn-circle-arrow" title="View Full Member Directory">
+                    <i class="bi bi-arrow-up-right"></i>
+                </a>
+                {% else %}
+                <a href="{% url 'attendance_list' %}" class="btn-circle-arrow" title="View Attendance &amp; Registrations">
+                    <i class="bi bi-arrow-up-right"></i>
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Card 4: Dark Charcoal Quick Actions & Scanner Card -->
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="card-aether-dark h-100 d-flex flex-column justify-content-between" style="background-color: #18181B !important; color: #FFFFFF !important;">
+            <div>
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <div class="d-flex align-items-center gap-2 rounded-pill px-3 py-1 border" style="background-color: #27272A; border-color: #3F3F46 !important;">
+                        <i class="bi bi-lightning-charge-fill text-warning"></i>
+                        <span class="fw-bold small" style="color: #FFFFFF !important;">Operations</span>
+                    </div>
+                </div>
+                <h6 class="fw-bold mb-1" style="color: #FFFFFF !important;">Live QR Verification</h6>
+                <p class="extra-small mb-0" style="color: #E4E4E7 !important;">Real-time attendance check-in &amp; gate validation.</p>
+            </div>
+            <div class="mt-3 pt-3 border-top border-secondary d-flex align-items-center justify-content-between">
+                <span class="small fw-semibold" style="color: #FFFFFF !important;">Scanner Gate</span>
+                <a href="{% url 'qr_scanner' %}" class="btn btn-light btn-sm rounded-pill px-3 fw-bold">Open Scanner</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Middle Section: Interactive Charts & AI Insights -->
+<div class="row g-4 mb-4">
+    <!-- Left: Event Category Analytics Trend Chart -->
+    <div class="col-12 col-lg-8">
+        <div class="card-aether-white h-100">
+            <div class="d-flex align-items-center justify-content-between mb-4">
+                <div>
+                    <h5 class="fw-bold text-dark mb-0">{% if is_admin_role %}Institutional Category Analytics{% else %}My Events Category Distribution{% endif %}</h5>
+                    <p class="text-muted extra-small mb-0">Allocation across active domains and classifications</p>
+                </div>
+                <span class="badge bg-light text-muted border rounded-pill px-3 py-1.5 small fw-semibold">
+                    <i class="bi bi-graph-up me-1 text-success"></i> Live Analytics
+                </span>
+            </div>
+            <div style="height: 280px; position: relative;">
+                <canvas id="aetherTrendChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right: AI Insights Feed -->
+    <div class="col-12 col-lg-4">
+        <div class="card-aether-white h-100 d-flex flex-column justify-content-between">
+            <div>
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <h5 class="fw-bold text-dark mb-0">AI Operational Insights</h5>
+                    <span class="badge bg-primary-subtle text-primary rounded-pill px-2.5 py-1 extra-small fw-bold">Active</span>
+                </div>
+
+                <!-- Dynamic AI Insights List -->
+                {% for insight in ai_insights %}
+                <div class="p-3 rounded-4 mb-3" 
+                     style="background-color: {% if insight.type == 'danger' %}#FEF2F2{% elif insight.type == 'warning' %}#FFFBEB{% elif insight.type == 'success' %}#ECFDF5{% else %}#F8FAFC{% endif %}; 
+                            border: 1px solid {% if insight.type == 'danger' %}#FEE2E2{% elif insight.type == 'warning' %}#FEF3C7{% elif insight.type == 'success' %}#D1FAE5{% else %}#F1F5F9{% endif %};">
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <span class="rounded-circle d-inline-block" 
+                              style="width: 10px; height: 10px; 
+                                     background-color: {% if insight.type == 'danger' %}#EF4444{% elif insight.type == 'warning' %}#F59E0B{% elif insight.type == 'success' %}#10B981{% else %}#6366F1{% endif %};"></span>
+                        <h6 class="fw-bold text-dark mb-0 small">{{ insight.title }}</h6>
+                    </div>
+                    <p class="text-muted extra-small mb-0">{{ insight.description }}</p>
+                </div>
+                {% empty %}
+                <div class="p-3 rounded-4 mb-3 text-center bg-light border text-muted small">
+                    No active insights computed. System operating normally.
+                </div>
+                {% endfor %}
+            </div>
+            {% if request.user.is_staff %}
+            <a href="{% url 'budget_list' %}" class="btn btn-outline-dark rounded-pill w-100 btn-sm mt-3 fw-bold py-2">
+                View Financial Ledgers
+            </a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Bottom Section: Scheduled Events & Announcements -->
+<div class="row g-4 mb-4">
+    <!-- Left: Scheduled Events Modern Borderless Table -->
+    <div class="col-12 col-lg-8">
+        <div class="card-aether-white h-100 mb-0">
+            <div class="d-flex align-items-center justify-content-between mb-4">
+                <div>
+                    <h5 class="fw-bold text-dark mb-0">{% if is_admin_role %}Scheduled Events{% else %}My Managed Events{% endif %}</h5>
+                    <p class="text-muted extra-small mb-0">Real-time status of active and upcoming meets</p>
+                </div>
+                <a href="{% url 'event_list' %}" class="btn btn-sm btn-dark rounded-pill px-3">View All Events</a>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table align-middle border-0 mb-0">
+                    <thead>
+                        <tr class="text-muted extra-small text-uppercase border-bottom">
+                            <th class="border-0 pb-3">Event Name</th>
+                            <th class="border-0 pb-3">Category</th>
+                            <th class="border-0 pb-3">Venue</th>
+                            <th class="border-0 pb-3">Start Date</th>
+                            <th class="border-0 pb-3 text-end">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for event in upcoming_events %}
+                        <tr class="border-bottom-0">
+                            <td class="py-3">
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="bg-light rounded-circle d-flex align-items-center justify-content-center fw-bold text-dark" style="width: 40px; height: 40px;">
+                                        {{ event.name|first }}
+                                    </div>
+                                    <div>
+                                        <a href="{% url 'event_details' event.id %}" class="fw-bold text-dark text-decoration-none d-block">{{ event.name }}</a>
+                                        <span class="text-muted extra-small">Cap: {{ event.max_participants }} attendees</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="py-3">
+                                <span class="badge bg-light text-dark border rounded-pill px-3 py-1 small fw-semibold">
+                                    {{ event.category.name|default:"General" }}
+                                </span>
+                            </td>
+                            <td class="py-3 text-muted small">
+                                <i class="bi bi-geo-alt me-1 text-primary"></i> {{ event.venue.name|default:event.venue }}
+                            </td>
+                            <td class="py-3 text-muted small">
+                                {{ event.start_date|date:"d M, Y" }}
+                            </td>
+                            <td class="py-3 text-end">
+                                {% if event.status == 'Active' %}
+                                <span class="badge bg-success-subtle text-success rounded-pill px-3 py-1.5 small fw-bold">● Active</span>
+                                {% elif event.status == 'Pending' %}
+                                <span class="badge bg-warning-subtle text-warning rounded-pill px-3 py-1.5 small fw-bold">● Pending</span>
+                                {% else %}
+                                <span class="badge bg-secondary-subtle text-secondary rounded-pill px-3 py-1.5 small fw-bold">● Completed</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="5" class="text-center py-4 text-muted small">No scheduled events found in this scope.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right: Latest Announcements Card -->
+    <div class="col-12 col-lg-4">
+        <div class="card-aether-white h-100 d-flex flex-column justify-content-between mb-0">
+            <div>
+                <div class="d-flex align-items-center justify-content-between mb-4">
+                    <div>
+                        <h5 class="fw-bold text-dark mb-0">Announcements</h5>
+                        <p class="text-muted extra-small mb-0">Broadcasts &amp; event updates</p>
+                    </div>
+                    {% if request.user.is_staff or request.user.profile.role == 'admin' or request.user.profile.role == 'organizer' %}
+                    <a href="{% url 'create_announcement' %}" class="btn btn-dark rounded-pill btn-sm px-2.5 py-1 fw-bold extra-small" title="Create Announcement">
+                        <i class="bi bi-plus-lg me-1"></i>Post
+                    </a>
+                    {% endif %}
+                </div>
+
+                <div class="announcements-feed">
+                    {% for announcement in global_announcements|slice:":3" %}
+                    <div class="p-3 rounded-4 mb-3" style="background-color: #F8FAFC; border: 1px solid #F1F5F9;">
+                        <div class="d-flex align-items-start justify-content-between mb-1">
+                            <a href="{% url 'announcement_details' announcement.id %}" class="fw-bold text-dark text-decoration-none small mb-0 d-block text-truncate" style="max-width: 70%;">{{ announcement.title }}</a>
+                            <span class="text-muted extra-small text-end" style="font-size: 0.7rem; flex-shrink:0;">{{ announcement.created_at|timesince }} ago</span>
+                        </div>
+                        <p class="text-muted extra-small mb-1 text-truncate-2">{{ announcement.content }}</p>
+                        {% if announcement.event %}
+                        <span class="badge bg-primary-subtle text-primary rounded-pill px-2 py-0.5" style="font-size: 0.65rem;">
+                            <i class="bi bi-calendar-event me-1"></i>{{ announcement.event.name }}
+                        </span>
+                        {% endif %}
+                    </div>
+                    {% empty %}
+                    <div class="text-center py-5 text-muted extra-small">
+                        <i class="bi bi-megaphone d-block fs-3 mb-2 text-secondary"></i>
+                        No active announcements found.
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            <a href="{% url 'announcement_list' %}" class="btn btn-outline-dark rounded-pill w-100 btn-sm mt-3 fw-bold py-2">
+                View All Announcements
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- ====================================================================== -->
+<!-- PLACEHOLDERS FOR FUTURE MODULES -->
+<!-- ====================================================================== -->
+<!-- TODO: requires Notification model (admin broadcast engine) -->
+<!-- TODO: requires ActivityLog model (system audit logs & coordinator activity stream) -->
+<!-- TODO: requires OperationalHealth metrics (infrastructure latency & memory monitors) -->
+<!-- TODO: requires RecommendationEngine -->
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 1. Animated Number Counter Logic
+    const counters = document.querySelectorAll('.count-num');
+    counters.forEach(counter => {
+        const target = +counter.getAttribute('data-target');
+        let count = 0;
+        const speed = Math.max(1, Math.ceil(target / 20));
+        const updateCount = () => {
+            count += speed;
+            if (count < target) {
+                counter.innerText = count;
+                setTimeout(updateCount, 40);
+            } else {
+                counter.innerText = target;
+            }
+        };
+        updateCount();
+    });
+
+    // 2. Interactive Chart.js setup
+    const ctx = document.getElementById('aetherTrendChart')?.getContext('2d');
+    if (ctx) {
+        const labels = {{ chart_labels|safe }};
+        const data = {{ chart_data|safe }};
+        
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels.length ? labels : ['Technical', 'Cultural', 'Sports', 'Academic'],
+                datasets: [{
+                    label: 'Events Allocated',
+                    data: data.length ? data : [1, 1, 1, 1],
+                    backgroundColor: [
+                        '#8B5CF6',
+                        '#3B82F6',
+                        '#F59E0B',
+                        '#10B981'
+                    ],
+                    borderRadius: 12,
+                    borderSkipped: false,
+                    barThickness: 28
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: '#18181B',
+                        titleFont: { family: 'Plus Jakarta Sans', size: 13 },
+                        bodyFont: { family: 'Plus Jakarta Sans', size: 12 },
+                        padding: 12,
+                        cornerRadius: 12
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        ticks: { font: { family: 'Plus Jakarta Sans', size: 12 }, color: '#71717A' }
+                    },
+                    y: {
+                        grid: { color: '#F1F5F9' },
+                        ticks: { font: { family: 'Plus Jakarta Sans', size: 12 }, color: '#71717A' }
+                    }
+                }
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

@@ -47,7 +47,9 @@
         <span class="text-muted extra-small fw-bold text-uppercase me-1">Filter Status:</span>
         <button type="button" class="filter-pill active" onclick="filterEvents('all', this)">All Events</button>
         <button type="button" class="filter-pill" onclick="filterEvents('Active', this)">● Active</button>
+        {% if has_pending %}
         <button type="button" class="filter-pill" onclick="filterEvents('Pending', this)">● Pending</button>
+        {% endif %}
         <button type="button" class="filter-pill" onclick="filterEvents('Completed', this)">● Completed</button>
     </div>
 

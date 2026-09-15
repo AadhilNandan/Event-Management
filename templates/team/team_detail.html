@@ -1,0 +1,161 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Team: {{ team.team_name }} | EventOS{% endblock %}
+
+{% block breadcrumbs %}
+<li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Home</a></li>
+<li class="breadcrumb-item"><a href="{% url 'event_list' %}">Events</a></li>
+<li class="breadcrumb-item"><a href="{% url 'event_details' team.event.id %}">{{ team.event.name|truncatechars:20 }}</a></li>
+<li class="breadcrumb-item active" aria-current="page">{{ team.team_name }}</li>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Header Banner -->
+    <div class="card shadow-sm border-0 mb-4 overflow-hidden" style="border-radius: 16px;">
+        <div class="bg-primary bg-gradient text-white p-4 p-md-5">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <div>
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <span class="badge bg-white text-primary text-uppercase px-3 py-1 fw-bold rounded-pill">
+                            <i class="bi bi-code-slash me-1"></i>Team Space
+                        </span>
+                        <span class="badge {% if team.status == 'Registered' %}bg-success{% else %}bg-warning text-dark{% endif %} px-3 py-1 rounded-pill">
+                            {{ team.status }}
+                        </span>
+                        {% if team.rank %}
+                        <span class="badge bg-warning text-dark px-3 py-1 rounded-pill fw-bold">
+                            <i class="bi bi-trophy-fill me-1"></i>Rank #{{ team.rank }}
+                        </span>
+                        {% endif %}
+                    </div>
+                    <h2 class="fw-bold mb-1">{{ team.team_name }}</h2>
+                    <p class="mb-0 text-white-50">
+                        Event: <a href="{% url 'event_details' team.event.id %}" class="text-white text-decoration-underline">{{ team.event.name }}</a>
+                        • Leader: <strong>{{ team.team_leader.get_full_name|default:team.team_leader.username }}</strong>
+                    </p>
+                </div>
+                <div class="d-flex gap-2">
+                    <a href="{% url 'event_leaderboard' team.event.id %}" class="btn btn-light text-primary rounded-pill fw-semibold">
+                        <i class="bi bi-trophy me-1"></i>Leaderboard
+                    </a>
+                    {% if not is_leader %}
+                    <a href="{% url 'leave_team' team.id %}" class="btn btn-outline-light rounded-pill" onclick="return confirm('Are you sure you want to leave this team?');">
+                        <i class="bi bi-box-arrow-right me-1"></i>Leave Team
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Invite Code Ribbon -->
+        <div class="bg-light p-3 px-4 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div class="d-flex align-items-center gap-3">
+                <span class="text-muted small fw-bold text-uppercase">Team Invite Code:</span>
+                <span class="fs-5 fw-bold text-primary px-3 py-1 bg-white border rounded shadow-sm letter-spacing-2" id="teamCodeDisplay">
+                    {{ team.team_code }}
+                </span>
+                <button class="btn btn-sm btn-outline-primary rounded-pill" onclick="navigator.clipboard.writeText('{{ team.team_code }}'); this.innerHTML='<i class=\'bi bi-check2\'></i> Copied!'; setTimeout(() => this.innerHTML='<i class=\'bi bi-clipboard\'></i> Copy Code', 2000);">
+                    <i class="bi bi-clipboard"></i> Copy Code
+                </button>
+            </div>
+            <div class="text-muted small">
+                Team Size: <strong>{{ team.member_count }} / {{ max_size }} members</strong>
+                {% if team.member_count < min_size %}
+                <span class="text-danger ms-2"><i class="bi bi-exclamation-circle me-1"></i>Needs {{ min_size|add:"-"|add:team.member_count }} more member(s) to confirm registration.</span>
+                {% else %}
+                <span class="text-success ms-2"><i class="bi bi-check-circle-fill me-1"></i>Requirements met!</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Team Members Roster -->
+        <div class="col-lg-7">
+            <div class="card shadow-sm border-0 h-100" style="border-radius: 16px;">
+                <div class="card-header bg-white py-3 px-4 border-bottom">
+                    <h5 class="fw-bold text-dark mb-0">
+                        <i class="bi bi-people me-2 text-primary"></i>Team Roster ({{ memberships|length }})
+                    </h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="list-group list-group-flush">
+                        {% for membership in memberships %}
+                        <div class="list-group-item p-3 px-4 d-flex justify-content-between align-items-center">
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="bg-light rounded-circle p-2 d-flex align-items-center justify-content-center text-primary fw-bold" style="width: 44px; height: 44px;">
+                                    {{ membership.user.username|slice:":2"|upper }}
+                                </div>
+                                <div>
+                                    <h6 class="fw-bold text-dark mb-0">
+                                        {{ membership.user.get_full_name|default:membership.user.username }}
+                                        {% if membership.user == team.team_leader %}
+                                        <span class="badge bg-primary-subtle text-primary small ms-1">Leader</span>
+                                        {% endif %}
+                                    </h6>
+                                    <small class="text-muted">{{ membership.user.email }}</small>
+                                </div>
+                            </div>
+                            <div>
+                                <span class="badge bg-success-subtle text-success rounded-pill px-3 py-1">
+                                    <i class="bi bi-check-circle me-1"></i>Joined
+                                </span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                {% if team.project_link %}
+                <div class="card-footer bg-light p-3 px-4">
+                    <span class="text-muted small d-block mb-1">Project Submission / Repository:</span>
+                    <a href="{{ team.project_link }}" target="_blank" class="text-primary fw-semibold text-break">
+                        <i class="bi bi-link-45deg me-1"></i>{{ team.project_link }}
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Team Tickets & Passes -->
+        <div class="col-lg-5">
+            <div class="card shadow-sm border-0 h-100" style="border-radius: 16px;">
+                <div class="card-header bg-white py-3 px-4 border-bottom">
+                    <h5 class="fw-bold text-dark mb-0">
+                        <i class="bi bi-qr-code me-2 text-primary"></i>Individual Member Tickets
+                    </h5>
+                </div>
+                <div class="card-body p-4">
+                    {% if tickets %}
+                    <p class="text-muted small mb-3">Each member receives their own unique pass for check-in and certificate issuance.</p>
+                    <div class="d-flex flex-column gap-3">
+                        {% for ticket in tickets %}
+                        <div class="p-3 border rounded-3 bg-light d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="fw-bold text-dark mb-0">{{ ticket.member.name }}</h6>
+                                <code class="small text-muted">{{ ticket.ticket_number }}</code>
+                                <span class="badge {% if ticket.status == 'Used' %}bg-success{% else %}bg-primary{% endif %} d-block mt-1" style="width: fit-content; font-size: 0.7rem;">
+                                    Status: {{ ticket.status }}
+                                </span>
+                            </div>
+                            <div>
+                                <a href="{% url 'ticket_details' ticket.uuid %}" class="btn btn-sm btn-outline-primary rounded-pill">
+                                    <i class="bi bi-eye"></i> View Pass
+                                </a>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4 text-muted">
+                        <i class="bi bi-ticket-perforated fs-1 mb-2 text-muted"></i>
+                        <p class="small mb-0">Individual tickets will be automatically issued once team meets minimum size of {{ min_size }} members.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

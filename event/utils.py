@@ -297,3 +297,233 @@ def generate_pdf_report(title, headers, data, col_widths=None, landscape_mode=Fa
     doc.build(story, canvasmaker=NumberedCanvas)
     buffer.seek(0)
     return buffer
+
+
+def generate_certificate_qr(certificate, host_url=None):
+    verification_url = f"{host_url.rstrip('/')}/verify/{certificate.certificate_id}/" if host_url else f"/verify/{certificate.certificate_id}/"
+    qr = qrcode.QRCode(
+        version=1,
+        error_correction=qrcode.constants.ERROR_CORRECT_M,
+        box_size=10,
+        border=3,
+    )
+    qr.add_data(verification_url)
+    qr.make(fit=True)
+
+    img = qr.make_image(fill_color="#1E293B", back_color="white")
+    buffer = BytesIO()
+    img.save(buffer, format="PNG")
+    filename = f"cert_qr_{certificate.certificate_id}.png"
+    certificate.qr_code.save(filename, ContentFile(buffer.getvalue()), save=False)
+
+
+def generate_certificate_pdf(certificate, host_url=None):
+    """
+    Generates a premium landscape certificate PDF via ReportLab with elegant double borders,
+    gold/indigo accents, participant name, event details, signature seal, and verification QR code.
+    """
+    if not certificate.qr_code:
+        generate_certificate_qr(certificate, host_url)
+
+    buffer = BytesIO()
+    doc = SimpleDocTemplate(
+        buffer,
+        pagesize=landscape(letter),
+        leftMargin=36,
+        rightMargin=36,
+        topMargin=36,
+        bottomMargin=36
+    )
+
+    styles = getSampleStyleSheet()
+
+    org_style = ParagraphStyle(
+        'CertOrg',
+        parent=styles['Normal'],
+        fontName='Helvetica-Bold',
+        fontSize=12,
+        leading=16,
+        alignment=1,
+        textColor=colors.HexColor('#6366F1'),
+        spaceAfter=6
+    )
+
+    cert_type_title = ParagraphStyle(
+        'CertTypeTitle',
+        parent=styles['Heading1'],
+        fontName='Helvetica-Bold',
+        fontSize=24,
+        leading=28,
+        alignment=1,
+        textColor=colors.HexColor('#0F172A'),
+        spaceAfter=8
+    )
+
+    cert_subtitle = ParagraphStyle(
+        'CertSubtitle',
+        parent=styles['Normal'],
+        fontName='Helvetica',
+        fontSize=11,
+        leading=15,
+        alignment=1,
+        textColor=colors.HexColor('#64748B'),
+        spaceAfter=12
+    )
+
+    name_style = ParagraphStyle(
+        'RecipientName',
+        parent=styles['Heading1'],
+        fontName='Helvetica-Bold',
+        fontSize=26,
+        leading=30,
+        alignment=1,
+        textColor=colors.HexColor('#1E293B'),
+        spaceAfter=12
+    )
+
+    citation_style = ParagraphStyle(
+        'CertCitation',
+        parent=styles['Normal'],
+        fontName='Helvetica',
+        fontSize=11,
+        leading=17,
+        alignment=1,
+        textColor=colors.HexColor('#334155'),
+        spaceAfter=18
+    )
+
+    footer_meta_style = ParagraphStyle(
+        'CertFooterMeta',
+        parent=styles['Normal'],
+        fontName='Helvetica',
+        fontSize=8,
+        leading=11,
+        textColor=colors.HexColor('#64748B')
+    )
+
+    footer_meta_bold = ParagraphStyle(
+        'CertFooterMetaBold',
+        parent=styles['Normal'],
+        fontName='Helvetica-Bold',
+        fontSize=8,
+        leading=11,
+        textColor=colors.HexColor('#1E293B')
+    )
+
+    story = []
+
+    story.append(Paragraph("EVENTOS • CAMPUS RECOGNITION PLATFORM", org_style))
+    type_display = certificate.get_certificate_type_display().upper()
+    story.append(Paragraph(type_display, cert_type_title))
+    story.append(Paragraph("THIS CERTIFICATE IS PROUDLY PRESENTED TO", cert_subtitle))
+
+    story.append(Paragraph(certificate.member.name, name_style))
+
+    dept_text = f" ({certificate.member.department})" if certificate.member.department else ""
+    event_name = f"<b>{certificate.event.name}</b>"
+    event_date = f"{certificate.event.start_date}"
+    if certificate.event.start_date != certificate.event.end_date:
+        event_date = f"{certificate.event.start_date} to {certificate.event.end_date}"
+
+    if certificate.certificate_type == 'Merit':
+        citation = (
+            f"in recognition of outstanding achievement and merit in {event_name}{dept_text}, "
+            f"conducted on {event_date}."
+        )
+    elif certificate.certificate_type == 'Organizer':
+        citation = (
+            f"in sincere appreciation for dedicated coordination and exemplary leadership in organizing {event_name}{dept_text}, "
+            f"held on {event_date}."
+        )
+    else:
+        citation = (
+            f"for active and successful participation in {event_name}{dept_text}, "
+            f"organized by the institution on {event_date}."
+        )
+    story.append(Paragraph(citation, citation_style))
+    story.append(Spacer(1, 10))
+
+    sig_cell = [
+        Paragraph("____________________________", footer_meta_bold),
+        Spacer(1, 4),
+        Paragraph("<b>Faculty Coordinator</b>", footer_meta_bold),
+        Paragraph(certificate.event.category.name if certificate.event.category else "Academic Council", footer_meta_style),
+        Spacer(1, 6),
+        Paragraph(f"Issued on: {certificate.issued_at.strftime('%B %d, %Y')}", footer_meta_style)
+    ]
+
+    middle_cell = [
+        Paragraph("<b>OFFICIAL SEAL & VERIFICATION</b>", footer_meta_bold),
+        Spacer(1, 4),
+        Paragraph(f"Certificate ID: <b>{str(certificate.certificate_id)[:16]}...</b>", footer_meta_style),
+        Paragraph(f"Event ID: #{certificate.event.id} • Verified Authentic", footer_meta_style),
+        Spacer(1, 6),
+        Paragraph("Scan QR to verify authenticity online.", footer_meta_style)
+    ]
+
+    qr_img = None
+    if certificate.qr_code:
+        try:
+            qr_img = Image(certificate.qr_code.path, width=1.1*inch, height=1.1*inch)
+        except Exception:
+            pass
+
+    qr_cell = [qr_img] if qr_img else [Paragraph("QR Code", footer_meta_bold)]
+
+    footer_table = Table([[sig_cell, middle_cell, qr_cell]], colWidths=[3.2*inch, 2.7*inch, 1.3*inch])
+    footer_table.setStyle(TableStyle([
+        ('VALIGN', (0,0), (-1,-1), 'TOP'),
+        ('ALIGN', (2,0), (2,0), 'RIGHT'),
+        ('LEFTPADDING', (0,0), (-1,-1), 0),
+        ('RIGHTPADDING', (0,0), (-1,-1), 0),
+        ('TOPPADDING', (0,0), (-1,-1), 0),
+        ('BOTTOMPADDING', (0,0), (-1,-1), 0),
+    ]))
+
+    story.append(footer_table)
+
+    def draw_certificate_border(canvas_obj, doc_obj):
+        canvas_obj.saveState()
+        canvas_obj.setStrokeColor(colors.HexColor('#CBD5E1'))
+        canvas_obj.setLineWidth(4)
+        canvas_obj.rect(18, 18, 792 - 36, 612 - 36)
+        
+        canvas_obj.setStrokeColor(colors.HexColor('#6366F1'))
+        canvas_obj.setLineWidth(1)
+        canvas_obj.rect(24, 24, 792 - 48, 612 - 48)
+
+        canvas_obj.setFillColor(colors.HexColor('#6366F1'))
+        for x, y in [(24, 24), (792-24, 24), (24, 612-24), (792-24, 612-24)]:
+            canvas_obj.circle(x, y, 4, fill=1, stroke=0)
+        canvas_obj.restoreState()
+
+    doc.build(story, onFirstPage=draw_certificate_border)
+
+    filename = f"cert_{certificate.certificate_id}.pdf"
+    certificate.pdf_file.save(filename, ContentFile(buffer.getvalue()), save=False)
+
+
+def user_can_manage_event(user, event):
+    """
+    Check if a user has management permissions for a specific event.
+    Admins / Superusers have unrestricted management access across all events.
+    Organizers have access only if they created the event or are listed as a co-organizer.
+    """
+    if not user or not getattr(user, 'is_authenticated', False):
+        return False
+    if getattr(user, 'is_superuser', False):
+        return True
+    profile = getattr(user, 'profile', None)
+    user_role = profile.role if profile else ('organizer' if user.is_staff else 'participant')
+    if user_role == 'admin':
+        return True
+    if event is not None:
+        if event.created_by_id == user.id or event.created_by == user:
+            return True
+        if hasattr(event, 'co_organizers') and event.co_organizers.filter(pk=user.pk).exists():
+            return True
+        if hasattr(event, 'organizers') and event.organizers.filter(pk=user.pk).exists():
+            return True
+    return False
+
+

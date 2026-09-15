@@ -71,3 +71,49 @@ def send_event_reminders():
             email_count += 1
             
     return f"Dispatched {email_count} event reminders for tomorrow's events ({tomorrow})"
+
+
+@shared_task
+def bulk_generate_certificates_task(event_id, certificate_type='Participation', host_url=None):
+    """
+    Asynchronously generates certificates for all checked-in attendees of a completed event.
+    """
+    from .models import Event, Member, Certificate, Ticket, Attendance
+    from .utils import generate_certificate_qr, generate_certificate_pdf
+    
+    try:
+        event = Event.objects.get(pk=event_id)
+    except Event.DoesNotExist:
+        return f"Event {event_id} does not exist"
+
+    if event.status != Event.EventStatus.COMPLETED and event.status != 'Completed':
+        return f"Event {event.name} is not marked as Completed"
+
+    # Find members who were marked Present / Checked In
+    attended_member_ids = set(
+        Ticket.objects.filter(event=event, status__in=[Ticket.TicketStatus.USED, 'Used', 'Present']).values_list('member_id', flat=True)
+    )
+    attended_member_ids.update(
+        Attendance.objects.filter(event=event, status=Attendance.AttendanceStatus.PRESENT).values_list('member_id', flat=True)
+    )
+    attended_member_ids.update(
+        Member.objects.filter(event=event, check_in_time__isnull=False).values_list('id', flat=True)
+    )
+
+    members = Member.objects.filter(id__in=attended_member_ids, event=event)
+    count = 0
+    for member in members:
+        cert, created = Certificate.objects.get_or_create(
+            event=event,
+            member=member,
+            certificate_type=certificate_type,
+            defaults={'user': member.user}
+        )
+        if created or not cert.pdf_file:
+            generate_certificate_qr(cert, host_url=host_url)
+            generate_certificate_pdf(cert, host_url=host_url)
+            cert.save()
+            count += 1
+
+    return f"Generated {count} {certificate_type} certificates for '{event.name}'"
+

@@ -1,7 +1,9 @@
 from django import forms
 from django.contrib.auth.models import User
 from django.contrib.auth.forms import UserCreationForm
-from .models import Category, Event, Member, Contact, Venue, Sponsor, Resource, ResourceAllocation, Vendor, Contract, Budget, Expense, UserProfile, Announcement
+from django.db.models import Q
+from .models import Category, Event, Member, Contact, Venue, Sponsor, Resource, ResourceAllocation, Vendor, Contract, Budget, Expense, UserProfile, Announcement, Team, TeamMembership, Certificate
+from .utils import user_can_manage_event
 
 class CategoryForm(forms.ModelForm):
     class Meta:
@@ -22,8 +24,9 @@ class EventForm(forms.ModelForm):
         fields = [
             'name', 'category', 'venue', 'start_date', 'end_date', 
             'start_time', 'end_time', 'max_participants', 'registration_deadline', 
-            'banner', 'description', 'full_description', 'sponsors', 'organizers',
-            'operational_requirements', 'status', 'visibility', 'waiting_list_enabled'
+            'banner', 'description', 'full_description', 'sponsors', 'organizers', 'co_organizers',
+            'operational_requirements', 'status', 'visibility', 'waiting_list_enabled',
+            'is_team_event', 'min_team_size', 'max_team_size'
         ]
         widgets = {
             'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. Web Dev Hackathon'}),
@@ -40,10 +43,14 @@ class EventForm(forms.ModelForm):
             'full_description': forms.Textarea(attrs={'class': 'form-control', 'rows': 6, 'placeholder': 'Provide full description in Markdown...'}),
             'sponsors': forms.SelectMultiple(attrs={'class': 'form-select', 'size': 5}),
             'organizers': forms.SelectMultiple(attrs={'class': 'form-select', 'size': 5}),
+            'co_organizers': forms.SelectMultiple(attrs={'class': 'form-select', 'size': 5}),
             'operational_requirements': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'Enter operational requirements...'}),
             'status': forms.Select(attrs={'class': 'form-select'}),
             'visibility': forms.Select(attrs={'class': 'form-select'}),
             'waiting_list_enabled': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+            'is_team_event': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+            'min_team_size': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'Min (e.g. 2)'}),
+            'max_team_size': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'Max (e.g. 4)'}),
         }
 
     def clean(self):
@@ -149,11 +156,25 @@ class ResourceAllocationForm(forms.ModelForm):
             'allocated_quantity': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'e.g. 2'}),
         }
 
+    def __init__(self, *args, user=None, **kwargs):
+        self.user = user
+        super().__init__(*args, **kwargs)
+        if user and not getattr(user, 'is_superuser', False):
+            profile = getattr(user, 'profile', None)
+            role = profile.role if profile else ('organizer' if user.is_staff else 'participant')
+            if role != 'admin':
+                self.fields['event'].queryset = Event.objects.filter(
+                    Q(created_by=user) | Q(co_organizers=user) | Q(organizers=user)
+                ).distinct()
+
     def clean(self):
         cleaned_data = super().clean()
         resource = cleaned_data.get('resource')
         allocated_quantity = cleaned_data.get('allocated_quantity')
         event = cleaned_data.get('event')
+
+        if event and self.user and not user_can_manage_event(self.user, event):
+            raise forms.ValidationError("You do not have permission to allocate resources to this event.")
 
         if resource and allocated_quantity and event:
             if allocated_quantity <= 0:
@@ -314,8 +335,23 @@ class ContractForm(forms.ModelForm):
             'signed_document': forms.FileInput(attrs={'class': 'form-control'}),
         }
 
+    def __init__(self, *args, user=None, **kwargs):
+        self.user = user
+        super().__init__(*args, **kwargs)
+        if user and not getattr(user, 'is_superuser', False):
+            profile = getattr(user, 'profile', None)
+            role = profile.role if profile else ('organizer' if user.is_staff else 'participant')
+            if role != 'admin':
+                self.fields['event'].queryset = Event.objects.filter(
+                    Q(created_by=user) | Q(co_organizers=user) | Q(organizers=user)
+                ).distinct()
+
     def clean(self):
         cleaned_data = super().clean()
+        event = cleaned_data.get('event')
+        if event and self.user and not user_can_manage_event(self.user, event):
+            raise forms.ValidationError("You do not have permission to manage contracts for this event.")
+
         start_date = cleaned_data.get('start_date')
         end_date = cleaned_data.get('end_date')
 
@@ -332,6 +368,24 @@ class BudgetForm(forms.ModelForm):
             'event': forms.Select(attrs={'class': 'form-select'}),
             'total_amount': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'e.g. 10000.00'}),
         }
+
+    def __init__(self, *args, user=None, **kwargs):
+        self.user = user
+        super().__init__(*args, **kwargs)
+        if user and not getattr(user, 'is_superuser', False):
+            profile = getattr(user, 'profile', None)
+            role = profile.role if profile else ('organizer' if user.is_staff else 'participant')
+            if role != 'admin':
+                self.fields['event'].queryset = Event.objects.filter(
+                    Q(created_by=user) | Q(co_organizers=user) | Q(organizers=user)
+                ).distinct()
+
+    def clean(self):
+        cleaned_data = super().clean()
+        event = cleaned_data.get('event')
+        if event and self.user and not user_can_manage_event(self.user, event):
+            raise forms.ValidationError("You do not have permission to manage budgets for this event.")
+        return cleaned_data
 
     def clean_total_amount(self):
         total_amount = self.cleaned_data.get('total_amount')
@@ -353,11 +407,38 @@ class ExpenseForm(forms.ModelForm):
             'approved': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
         }
 
+    def __init__(self, *args, user=None, **kwargs):
+        self.user = user
+        super().__init__(*args, **kwargs)
+        if user and not getattr(user, 'is_superuser', False):
+            profile = getattr(user, 'profile', None)
+            role = profile.role if profile else ('organizer' if user.is_staff else 'participant')
+            if role != 'admin':
+                managed_events = Event.objects.filter(
+                    Q(created_by=user) | Q(co_organizers=user) | Q(organizers=user)
+                ).distinct()
+                self.fields['budget'].queryset = Budget.objects.filter(event__in=managed_events).distinct()
+
     def clean(self):
         cleaned_data = super().clean()
+        budget = cleaned_data.get('budget')
+        if budget and self.user and not user_can_manage_event(self.user, budget.event):
+            raise forms.ValidationError("You do not have permission to manage expenses for this event's budget.")
+
         amount = cleaned_data.get('amount')
+        approved = cleaned_data.get('approved')
+
         if amount is not None and amount <= 0:
             self.add_error('amount', 'Expense amount must be greater than zero.')
+
+        if budget and amount is not None and approved:
+            existing_expenses = Expense.objects.filter(budget=budget, approved=True)
+            if self.instance and self.instance.pk:
+                existing_expenses = existing_expenses.exclude(pk=self.instance.pk)
+            from django.db.models import Sum
+            total_approved = existing_expenses.aggregate(Sum('amount'))['amount__sum'] or 0
+            if total_approved + amount > budget.total_amount:
+                raise forms.ValidationError(f"Budget Exceeded! Total budget is ₹{budget.total_amount}, approved expenses: ₹{total_approved}, cannot add ₹{amount}.")
         return cleaned_data
 
 
@@ -376,5 +457,44 @@ class AnnouncementForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields['event'].empty_label = "Global (All Users / System-wide)"
         self.fields['event'].required = False
+
+
+class TeamForm(forms.ModelForm):
+    class Meta:
+        model = Team
+        fields = ['team_name', 'project_link']
+        widgets = {
+            'team_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. Neural Ninjas'}),
+            'project_link': forms.URLInput(attrs={'class': 'form-control', 'placeholder': 'https://github.com/... or Devpost link'}),
+        }
+
+
+class TeamJoinForm(forms.Form):
+    team_code = forms.CharField(
+        max_length=12,
+        widget=forms.TextInput(attrs={'class': 'form-control form-control-lg text-center fw-bold letter-spacing-2', 'placeholder': 'e.g. A1B2C3', 'style': 'text-transform: uppercase;'}),
+        help_text="Enter the 6-character team invite code provided by your team leader."
+    )
+
+    def clean_team_code(self):
+        return self.cleaned_data['team_code'].strip().upper()
+
+
+class LeaderboardManageForm(forms.ModelForm):
+    class Meta:
+        model = Team
+        fields = ['rank', 'project_link']
+        widgets = {
+            'rank': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'e.g. 1'}),
+            'project_link': forms.URLInput(attrs={'class': 'form-control', 'placeholder': 'https://github.com/...'}),
+        }
+
+
+class CertificateBulkGenerateForm(forms.Form):
+    certificate_type = forms.ChoiceField(
+        choices=Certificate.CertificateType.choices,
+        widget=forms.Select(attrs={'class': 'form-select'}),
+        initial=Certificate.CertificateType.PARTICIPATION
+    )
 
 

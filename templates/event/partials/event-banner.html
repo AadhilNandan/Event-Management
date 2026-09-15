@@ -37,46 +37,76 @@
             </div>
 
             <!-- Quick Action Buttons -->
-            <div class="d-flex flex-wrap gap-2">
-                <a href="{% url 'event_list' %}" class="btn btn-outline-dark rounded-pill px-4 py-2 fw-bold small shadow-sm">
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+                <a href="{% url 'event_list' %}" class="btn btn-outline-dark rounded-pill px-3 py-2 fw-bold small shadow-sm">
                     <i class="bi bi-arrow-left me-1"></i> Back
                 </a>
-                
-                {% if is_registered %}
-                    <a href="{% url 'event_chat' event.id %}" class="btn btn-outline-dark rounded-pill px-4 py-2 fw-bold small shadow-sm">
-                        <i class="bi bi-chat-left-text-fill me-1"></i> Group Chat
+
+                {% if event.is_team_event %}
+                    {% if user_team %}
+                        <a href="{% url 'team_detail' user_team.id %}" class="btn btn-primary rounded-pill px-3 py-2 fw-bold small shadow-sm">
+                            <i class="bi bi-people-fill me-1"></i> My Team ({{ user_team.team_name }})
+                        </a>
+                    {% else %}
+                        <a href="{% url 'create_team' event.id %}" class="btn btn-primary rounded-pill px-3 py-2 fw-bold small shadow-sm">
+                            <i class="bi bi-plus-circle-fill me-1"></i> Create Team
+                        </a>
+                        <a href="{% url 'join_team_for_event' event.id %}" class="btn btn-outline-dark rounded-pill px-3 py-2 fw-bold small shadow-sm">
+                            <i class="bi bi-person-plus-fill me-1"></i> Join Team
+                        </a>
+                    {% endif %}
+                    <a href="{% url 'event_leaderboard' event.id %}" class="btn btn-warning rounded-pill px-3 py-2 fw-bold small shadow-sm text-dark">
+                        <i class="bi bi-trophy-fill me-1"></i> Leaderboard
                     </a>
-                    <button class="btn btn-dark rounded-pill px-4 py-2 fw-bold small shadow-sm" disabled>
-                        <i class="bi bi-patch-check-fill me-1"></i> Registered
-                    </button>
                 {% else %}
-                    <a href="{% url 'event_self_register' event.id %}" class="btn btn-dark rounded-pill px-4 py-2 fw-bold small shadow-sm">
-                        <i class="bi bi-pencil-square me-1"></i> Register Now
-                    </a>
+                    {% if is_registered %}
+                        <a href="{% url 'event_chat' event.id %}" class="btn btn-outline-dark rounded-pill px-3 py-2 fw-bold small shadow-sm">
+                            <i class="bi bi-chat-left-text-fill me-1"></i> Chat
+                        </a>
+                        <button class="btn btn-dark rounded-pill px-3 py-2 fw-bold small shadow-sm" disabled>
+                            <i class="bi bi-patch-check-fill me-1"></i> Registered
+                        </button>
+                    {% else %}
+                        <a href="{% url 'event_self_register' event.id %}" class="btn btn-dark rounded-pill px-3 py-2 fw-bold small shadow-sm">
+                            <i class="bi bi-pencil-square me-1"></i> Register Now
+                        </a>
+                    {% endif %}
                 {% endif %}
 
                 <!-- Share Event Button -->
-                <button type="button" class="btn btn-outline-dark rounded-pill px-4 py-2 fw-bold small shadow-sm" data-bs-toggle="modal" data-bs-target="#shareEventModal">
+                <button type="button" class="btn btn-outline-dark rounded-pill px-3 py-2 fw-bold small shadow-sm" data-bs-toggle="modal" data-bs-target="#shareEventModal">
                     <i class="bi bi-share-fill me-1"></i> Share
                 </button>
 
                 <!-- One-click Approve Action for Pending Events (Staff / Admin) -->
                 {% if event.status == 'Pending' and request.user.is_staff %}
-                    <a href="{% url 'approve_event' event.id %}" class="btn btn-success rounded-pill px-4 py-2 fw-bold small shadow-sm">
-                        <i class="bi bi-check-circle-fill me-1"></i> Approve Event
+                    <a href="{% url 'approve_event' event.id %}" class="btn btn-success rounded-pill px-3 py-2 fw-bold small shadow-sm">
+                        <i class="bi bi-check-circle-fill me-1"></i> Approve
                     </a>
                 {% endif %}
 
                 <!-- Management Dropdown (Staff / Organizer) -->
                 {% if user_can_edit %}
                     <div class="dropdown">
-                        <button class="btn btn-outline-dark rounded-pill px-4 py-2 fw-bold small shadow-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        <button class="btn btn-outline-dark rounded-pill px-3 py-2 fw-bold small shadow-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                             <i class="bi bi-gear-fill me-1"></i> Actions
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end rounded-4 shadow border p-2">
                             <li>
                                 <a class="dropdown-item rounded-3 fw-semibold small py-2" href="{% url 'edit_event' event.id %}">
                                     <i class="bi bi-pencil-fill text-primary me-2"></i> Edit Event
+                                </a>
+                            </li>
+                            {% if event.is_team_event %}
+                            <li>
+                                <a class="dropdown-item rounded-3 fw-semibold small py-2" href="{% url 'manage_leaderboard' event.id %}">
+                                    <i class="bi bi-trophy-fill text-warning me-2"></i> Manage Leaderboard
+                                </a>
+                            </li>
+                            {% endif %}
+                            <li>
+                                <a class="dropdown-item rounded-3 fw-semibold small py-2" href="{% url 'generate_event_certificates' event.id %}">
+                                    <i class="bi bi-award-fill text-info me-2"></i> Issue Certificates
                                 </a>
                             </li>
                             <li>

@@ -1,8 +1,7 @@
+{% load static %}
 <div class="px-3 py-3 mb-2 d-flex align-items-center justify-content-between sidebar-brand-container">
     <a href="{% url 'dashboard' %}" class="d-flex align-items-center gap-2 text-decoration-none sidebar-brand-link" data-tooltip="EventOS">
-        <div class="bg-dark text-white rounded-circle d-flex align-items-center justify-content-center shadow-sm sidebar-brand-icon" style="width: 36px; height: 36px; flex-shrink: 0;">
-            <i class="bi bi-calendar-check-fill fs-6"></i>
-        </div>
+        <img src="{% static 'images/logo-icon.png' %}" alt="EventOS" class="sidebar-brand-icon shadow-sm rounded-3" style="width: 34px; height: 34px; object-fit: contain; flex-shrink: 0;">
         <span class="fw-bold fs-5 text-dark tracking-tight sidebar-brand-text">EventOS</span>
     </a>
     <span class="badge bg-light text-muted border rounded-pill px-2 py-1 small d-none d-lg-inline-block sidebar-brand-badge">v1.0</span>
@@ -19,11 +18,13 @@
 <!-- Navigation Links -->
 <ul class="nav nav-pills flex-column px-2 gap-1 mb-auto sidebar-nav-list">
 
+    {% if request.user.is_staff %}
     <li class="px-3 pt-2 pb-1 text-muted small fw-bold text-uppercase sidebar-section-header" style="letter-spacing: 0.05em; font-size: 0.725rem;">Main</li>
+    {% endif %}
 
     <!-- Dashboard -->
     <li class="nav-item">
-        <a href="{% url 'dashboard' %}" class="nav-link text-start rounded-pill py-2 px-3 d-flex align-items-center gap-2 {% if request.path == '/dashboard/' %}active bg-dark text-white shadow-sm{% else %}text-secondary{% endif %}" id="nav-dashboard" data-tooltip="Dashboard">
+        <a href="{% url 'dashboard' %}" class="nav-link text-start rounded-pill py-2 px-3 d-flex align-items-center gap-2 {% if '/dashboard' in request.path %}active bg-dark text-white shadow-sm{% else %}text-secondary{% endif %}" id="nav-dashboard" data-tooltip="Dashboard">
             <i class="bi bi-grid-1x2-fill"></i>
             <span class="fw-semibold">Dashboard</span>
         </a>
@@ -37,6 +38,14 @@
         </a>
     </li>
 
+    <!-- My Certificates -->
+    <li class="nav-item">
+        <a href="{% url 'my_certificates' %}" class="nav-link text-start rounded-pill py-2 px-3 d-flex align-items-center gap-2 {% if '/certificates/' in request.path %}active bg-dark text-white shadow-sm{% else %}text-secondary{% endif %}" data-tooltip="My Certificates">
+            <i class="bi bi-award-fill"></i>
+            <span class="fw-semibold">My Certificates</span>
+        </a>
+    </li>
+
     <!-- Announcements -->
     <li class="nav-item">
         <a href="{% url 'announcement_list' %}" class="nav-link text-start rounded-pill py-2 px-3 d-flex align-items-center gap-2 {% if '/announcement/' in request.path %}active bg-dark text-white shadow-sm{% else %}text-secondary{% endif %}" data-tooltip="Announcements">
@@ -45,10 +54,9 @@
         </a>
     </li>
 
-
+    {% if request.user.is_staff %}
     <li class="px-3 pt-3 pb-1 text-muted small fw-bold text-uppercase sidebar-section-header" style="letter-spacing: 0.05em; font-size: 0.725rem;">Logistics</li>
 
-    {% if request.user.is_staff %}
     <!-- Category -->
     <li class="nav-item">
         <a href="{% url 'category_list' %}" class="nav-link text-start rounded-pill py-2 px-3 d-flex align-items-center gap-2 {% if '/category/' in request.path %}active bg-dark text-white shadow-sm{% else %}text-secondary{% endif %}" data-tooltip="Categories">
@@ -76,12 +84,14 @@
     </li>
 
     <!-- Role Management -->
+    {% if request.user.is_superuser or request.user.profile.role == 'admin' %}
     <li class="nav-item">
         <a href="{% url 'role_management' %}" class="nav-link text-start rounded-pill py-2 px-3 d-flex align-items-center gap-2 {% if '/users/roles/' in request.path %}active bg-dark text-white shadow-sm{% else %}text-secondary{% endif %}" data-tooltip="Role Management">
             <i class="bi bi-shield-lock-fill"></i>
             <span class="fw-semibold">Role Management</span>
         </a>
     </li>
+    {% endif %}
 
     <!-- Venues -->
     <li class="nav-item">
@@ -98,11 +108,9 @@
             <span class="fw-semibold">Resources</span>
         </a>
     </li>
-    {% endif %}
 
     <li class="px-3 pt-3 pb-1 text-muted small fw-bold text-uppercase sidebar-section-header" style="letter-spacing: 0.05em; font-size: 0.725rem;">Financials</li>
 
-    {% if request.user.is_staff %}
     <!-- Vendors -->
     <li class="nav-item">
         <a href="{% url 'vendor_list' %}" class="nav-link text-start rounded-pill py-2 px-3 d-flex align-items-center gap-2 {% if '/vendor/' in request.path %}active bg-dark text-white shadow-sm{% else %}text-secondary{% endif %}" data-tooltip="Vendors">
@@ -134,9 +142,9 @@
             <span class="fw-semibold">QR Check-in</span>
         </a>
     </li>
-    {% endif %}
 
     <li class="px-3 pt-3 pb-1 text-muted small fw-bold text-uppercase sidebar-section-header" style="letter-spacing: 0.05em; font-size: 0.725rem;">System</li>
+    {% endif %}
 
     <!-- Messages / Chat Room -->
     <li class="nav-item">
@@ -155,10 +163,18 @@
     </li>
 
     <!-- Profile & Settings -->
-    <li class="nav-item mb-3">
+    <li class="nav-item">
         <a href="{% url 'profile' %}" class="nav-link text-start rounded-pill py-2 px-3 d-flex align-items-center gap-2 {% if request.path == '/profile/' %}active bg-dark text-white shadow-sm{% else %}text-secondary{% endif %}" data-tooltip="Profile & Settings">
             <i class="bi bi-person-fill"></i>
             <span class="fw-semibold">Profile</span>
+        </a>
+    </li>
+
+    <!-- Help & FAQ Modal Trigger -->
+    <li class="nav-item mb-3">
+        <a href="#" class="nav-link text-start rounded-pill py-2 px-3 d-flex align-items-center gap-2 text-secondary" data-bs-toggle="modal" data-bs-target="#helpModal" data-tooltip="Help & FAQ">
+            <i class="bi bi-question-circle-fill"></i>
+            <span class="fw-semibold">Help &amp; FAQ</span>
         </a>
     </li>
 </ul>

@@ -189,10 +189,14 @@ class Event(BaseModel):
     full_description = models.TextField(blank=True, default='')
     sponsors = models.ManyToManyField(Sponsor, blank=True, related_name='events')
     organizers = models.ManyToManyField(User, blank=True, related_name='organized_events')
+    co_organizers = models.ManyToManyField(User, blank=True, related_name='co_organized_events')
     operational_requirements = models.TextField(blank=True, null=True)
     status = models.CharField(max_length=15, choices=EventStatus.choices, default=EventStatus.PENDING, blank=True)
     visibility = models.CharField(max_length=15, choices=Visibility.choices, default=Visibility.PUBLIC, blank=True)
     waiting_list_enabled = models.BooleanField(default=False)
+    is_team_event = models.BooleanField(default=False)
+    min_team_size = models.PositiveIntegerField(default=1, null=True, blank=True)
+    max_team_size = models.PositiveIntegerField(default=4, null=True, blank=True)
 
     def __str__(self):
         return self.name
@@ -319,6 +323,68 @@ class ResourceAllocation(BaseModel):
         return f"{self.allocated_quantity}x {self.resource.name} for {self.event.name}"
 
 
+class Team(BaseModel):
+    class TeamStatus(models.TextChoices):
+        DRAFT = 'Draft', 'Draft'
+        REGISTERED = 'Registered', 'Registered'
+        CANCELLED = 'Cancelled', 'Cancelled'
+
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='teams')
+    team_name = models.CharField(max_length=100)
+    team_leader = models.ForeignKey(User, on_delete=models.CASCADE, related_name='led_teams')
+    team_code = models.CharField(max_length=12, unique=True, editable=False)
+    status = models.CharField(max_length=20, choices=TeamStatus.choices, default=TeamStatus.DRAFT)
+    rank = models.PositiveIntegerField(null=True, blank=True)
+    project_link = models.URLField(blank=True, default='')
+
+    def __str__(self):
+        return f"{self.team_name} ({self.event.name})"
+
+    def save(self, *args, **kwargs):
+        if not self.team_code:
+            import random, string
+            chars = string.ascii_uppercase + string.digits
+            code = ''.join(random.choices(chars, k=6))
+            while Team.objects.filter(team_code=code).exists():
+                code = ''.join(random.choices(chars, k=6))
+            self.team_code = code
+        super().save(*args, **kwargs)
+
+    @property
+    def member_count(self):
+        return self.memberships.filter(status='Joined').count()
+
+    def check_and_update_registration(self):
+        """If confirmed members >= min_team_size, mark team as Registered."""
+        joined_count = self.memberships.filter(status='Joined').count()
+        min_size = self.event.min_team_size or 1
+        if joined_count >= min_size:
+            if self.status != self.TeamStatus.REGISTERED:
+                self.status = self.TeamStatus.REGISTERED
+                self.save()
+        return self.status == self.TeamStatus.REGISTERED
+
+
+class TeamMembership(BaseModel):
+    class MembershipStatus(models.TextChoices):
+        INVITED = 'Invited', 'Invited'
+        JOINED = 'Joined', 'Joined'
+        DECLINED = 'Declined', 'Declined'
+
+    team = models.ForeignKey(Team, on_delete=models.CASCADE, related_name='memberships')
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='team_memberships', null=True, blank=True)
+    member = models.ForeignKey(Member, on_delete=models.SET_NULL, null=True, blank=True, related_name='team_memberships')
+    status = models.CharField(max_length=20, choices=MembershipStatus.choices, default=MembershipStatus.JOINED)
+    joined_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ('team', 'user')
+
+    def __str__(self):
+        username = self.user.username if self.user else "Anonymous"
+        return f"{username} in {self.team.team_name} ({self.status})"
+
+
 class Ticket(BaseModel):
     class TicketStatus(models.TextChoices):
         ACTIVE = 'Active', 'Active'
@@ -329,6 +395,7 @@ class Ticket(BaseModel):
     ticket_number = models.CharField(max_length=50, unique=True, null=True, blank=True)
     member = models.ForeignKey(Member, on_delete=models.CASCADE, related_name='tickets')
     event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='tickets')
+    team = models.ForeignKey(Team, on_delete=models.SET_NULL, null=True, blank=True, related_name='tickets')
     qr_code = models.ImageField(upload_to='ticket_qrs/', blank=True, null=True)
     pdf_file = models.FileField(upload_to='ticket_pdfs/', blank=True, null=True)
     issue_date = models.DateTimeField(default=timezone.now)
@@ -472,4 +539,28 @@ class Announcement(BaseModel):
 
     def __str__(self):
         return self.title
+
+
+class Certificate(BaseModel):
+    class CertificateType(models.TextChoices):
+        PARTICIPATION = 'Participation', 'Certificate of Participation'
+        MERIT = 'Merit', 'Certificate of Merit'
+        ORGANIZER = 'Organizer', 'Certificate of Organization'
+
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='certificates')
+    member = models.ForeignKey(Member, on_delete=models.CASCADE, related_name='certificates')
+    user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='certificates')
+    certificate_type = models.CharField(max_length=30, choices=CertificateType.choices, default=CertificateType.PARTICIPATION)
+    certificate_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    issued_at = models.DateTimeField(default=timezone.now)
+    pdf_file = models.FileField(upload_to='certificates/', blank=True, null=True)
+    qr_code = models.ImageField(upload_to='certificate_qrs/', blank=True, null=True)
+
+    class Meta:
+        unique_together = ('event', 'member', 'certificate_type')
+        ordering = ['-issued_at']
+
+    def __str__(self):
+        return f"{self.certificate_type} - {self.member.name} ({self.event.name})"
+
 

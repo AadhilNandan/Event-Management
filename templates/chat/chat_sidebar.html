@@ -67,9 +67,9 @@
                 </div>
             {% endif %}
             
-            <!-- All Registered Users -->
+            <!-- Contacts List -->
             <div>
-                <span class="text-uppercase text-muted fw-bold small px-2 d-block mb-2">All System Users</span>
+                <span class="text-uppercase text-muted fw-bold small px-2 d-block mb-2">{{ contact_list_title|default:"All System Users" }}</span>
                 {% for u in all_users %}
                     <!-- Avoid repeating if already in active_chats -->
                     {% if u not in active_chats %}
@@ -87,12 +87,22 @@
                             {% endif %}
                             <div class="chat-item-info">
                                 <div class="chat-item-name">{{ u.username }}</div>
-                                <div class="chat-item-meta">Start conversation</div>
+                                <div class="chat-item-meta">
+                                    {% if u.profile.role == 'admin' or u.is_superuser %}
+                                        <span class="badge bg-danger-subtle text-danger py-0" style="font-size:0.65rem;">Admin</span>
+                                    {% elif u.profile.role == 'organizer' %}
+                                        <span class="badge bg-primary-subtle text-primary py-0" style="font-size:0.65rem;">Organizer</span>
+                                    {% elif u.profile.role == 'volunteer' %}
+                                        <span class="badge bg-info-subtle text-info py-0" style="font-size:0.65rem;">Volunteer</span>
+                                    {% else %}
+                                        <span class="text-muted" style="font-size:0.75rem;">Start conversation</span>
+                                    {% endif %}
+                                </div>
                             </div>
                         </a>
                     {% endif %}
                 {% empty %}
-                    <div class="text-center text-muted small py-3">No other users found</div>
+                    <div class="text-center text-muted small py-3">No contacts found</div>
                 {% endfor %}
             </div>
         </div>
@@ -113,7 +123,7 @@
                     </div>
                 </a>
             {% empty %}
-                <div class="text-center text-muted small py-3">No events available</div>
+                <div class="text-center text-muted small py-3">No event channels available</div>
             {% endfor %}
         </div>
     </div>

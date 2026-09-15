@@ -18,8 +18,15 @@
     <!-- Bootstrap Icons CDN -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     
-    <!-- Custom CSS (Dynamic Django paths) -->
+    <!-- Favicons & Brand Icons -->
     {% load static %}
+    <link rel="icon" type="image/x-icon" href="{% static 'images/favicon.ico' %}">
+    <link rel="icon" type="image/png" sizes="96x96" href="{% static 'images/favicon-96x96.png' %}">
+    <link rel="icon" type="image/svg+xml" href="{% static 'images/favicon.svg' %}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'images/apple-touch-icon.png' %}">
+    <link rel="manifest" href="{% static 'images/site.webmanifest' %}">
+
+    <!-- Custom CSS (Dynamic Django paths) -->
     <link rel="stylesheet" href="{% static 'css/style.css' %}?v=1.3">
     <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
     <link rel="stylesheet" href="{% static 'css/tables.css' %}">
@@ -283,407 +290,361 @@
                 <!-- Modal Body: FAQ Accordion -->
                 <div class="modal-body px-4 py-3" id="helpFaqBody">
 
-                    {% if request.user.is_staff %}
-                    <!-- ==================== ADMIN / STAFF FAQ ==================== -->
-                    <!-- Section: Getting Started -->
-                    <p class="text-uppercase fw-bold mb-2 help-section-label" style="font-size:0.7rem;letter-spacing:0.08em;">🚀 Getting Started</p>
+                    {% if request.user.is_staff or request.user.profile.role == 'admin' or request.user.profile.role == 'organizer' or request.user.profile.role == 'volunteer' %}
+                    <!-- ==================== ADMIN / ORGANIZER / VOLUNTEER FAQ ==================== -->
+                    
+                    <!-- Section: 🚀 Getting Started & Authentication -->
+                    <p class="text-uppercase fw-bold mb-2 help-section-label" style="font-size:0.7rem;letter-spacing:0.08em;">🚀 Getting Started &amp; Authentication</p>
                     <div class="accordion accordion-flush mb-4" id="faqGettingStartedAdmin">
 
                         <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
                             <h2 class="accordion-header">
-                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq1" style="font-size:0.875rem;">
-                                    How do I log in to the system?
+                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faqA1" style="font-size:0.875rem;">
+                                    How do I log in or reset my credentials?
                                 </button>
                             </h2>
-                            <div id="faq1" class="accordion-collapse collapse">
+                            <div id="faqA1" class="accordion-collapse collapse">
                                 <div class="accordion-body text-muted" style="font-size:0.85rem;">
-                                    Navigate to the <strong>Login page</strong> and enter your username and password. If you don't have an account, click <em>Register</em> to create one. After successful login you will be redirected to the Dashboard.
+                                    You can log in using either your <strong>Username</strong> or registered <strong>Email address</strong> on the Login page. If you forget your password, click <em>Forgot Password</em> to receive a secure recovery link. The system protects against brute-force attacks with account lockouts after consecutive failed attempts.
                                 </div>
                             </div>
                         </div>
 
                         <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
                             <h2 class="accordion-header">
-                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq2" style="font-size:0.875rem;">
-                                    I forgot my password. How do I reset it?
+                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faqA2" style="font-size:0.875rem;">
+                                    How do I update my profile, avatar, and personal preferences?
                                 </button>
                             </h2>
-                            <div id="faq2" class="accordion-collapse collapse">
+                            <div id="faqA2" class="accordion-collapse collapse">
                                 <div class="accordion-body text-muted" style="font-size:0.85rem;">
-                                    On the Login page, click <strong>Forgot Password</strong>. Enter your registered email address and follow the instructions sent to your inbox to reset your password.
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
-                            <h2 class="accordion-header">
-                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq3" style="font-size:0.875rem;">
-                                    How do I update my profile photo or personal details?
-                                </button>
-                            </h2>
-                            <div id="faq3" class="accordion-collapse collapse">
-                                <div class="accordion-body text-muted" style="font-size:0.85rem;">
-                                    Click your avatar in the top-right corner and select <strong>Profile</strong>. From there you can upload a profile photo, update your name, email, phone number, and bio. Click <em>Save Changes</em> when done.
+                                    Click your avatar in the top-right corner and select <strong>Profile</strong> (or visit <code>/profile/</code>). You can upload a profile photo, update your name, email, phone number, bio, and configure your appearance and accessibility settings.
                                 </div>
                             </div>
                         </div>
 
                     </div>
 
-                    <!-- Section: Events -->
-                    <p class="text-uppercase fw-bold mb-2 help-section-label" style="font-size:0.7rem;letter-spacing:0.08em;">📅 Events</p>
+                    <!-- Section: 👑 Roles & Permissions -->
+                    <p class="text-uppercase fw-bold mb-2 help-section-label" style="font-size:0.7rem;letter-spacing:0.08em;">👑 Roles &amp; Permissions Governance</p>
+                    <div class="accordion accordion-flush mb-4" id="faqRolesAdmin">
+
+                        <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faqA3" style="font-size:0.875rem;">
+                                    What are the 4 user tiers and what permissions do they have?
+                                </button>
+                            </h2>
+                            <div id="faqA3" class="accordion-collapse collapse">
+                                <div class="accordion-body text-muted" style="font-size:0.85rem;">
+                                    EventOS implements a strict 4-tier Role-Based Access Control hierarchy:
+                                    <ul class="mt-2 mb-0 ps-3">
+                                        <li><strong>Admin:</strong> Full governance over all events, users, role promotions, budget ledgers, vendor contracts, and system logs.</li>
+                                        <li><strong>Organizer:</strong> Create and manage assigned events, allocate logistics resources, review registrations, track budgets, and manage event chats.</li>
+                                        <li><strong>Volunteer:</strong> Operate webcam QR scanners, verify attendee entries, log attendance, and view logistical briefings.</li>
+                                        <li><strong>Participant:</strong> Discover events, self-register, join waitlists, download PDF tickets with QR codes, and direct message peers.</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faqA4" style="font-size:0.875rem;">
+                                    How do Admins change user roles and view the audit history?
+                                </button>
+                            </h2>
+                            <div id="faqA4" class="accordion-collapse collapse">
+                                <div class="accordion-body text-muted" style="font-size:0.85rem;">
+                                    Navigate to <strong>Role Management</strong> (<code>/users/roles/</code>) from the sidebar. You can select any user and promote/demote their role. Every single role modification is permanently recorded in the <strong>Role Change Audit Log</strong> with actor tracking, timestamps, and notes.
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Section: 📅 Events, Cloning & Approvals -->
+                    <p class="text-uppercase fw-bold mb-2 help-section-label" style="font-size:0.7rem;letter-spacing:0.08em;">📅 Event Operations, Cloning &amp; Approvals</p>
                     <div class="accordion accordion-flush mb-4" id="faqEventsAdmin">
 
                         <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
                             <h2 class="accordion-header">
-                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq4" style="font-size:0.875rem;">
-                                    How do I create a new event?
+                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faqA5" style="font-size:0.875rem;">
+                                    How do I create, approve, or clone an event?
                                 </button>
                             </h2>
-                            <div id="faq4" class="accordion-collapse collapse">
+                            <div id="faqA5" class="accordion-collapse collapse">
                                 <div class="accordion-body text-muted" style="font-size:0.85rem;">
-                                    Go to <strong>Events → Add Event</strong> from the sidebar. Fill in the event name, category, date, venue, and description, then click <em>Save</em>. The event will appear in the Events list immediately.
+                                    <ul class="mb-0 ps-3">
+                                        <li><strong>Create:</strong> Go to <em>Events Schedule → Create Event</em>. Fill in details, dates, venue, capacity limits, registration deadline, banner, and operational requirements.</li>
+                                        <li><strong>Approve:</strong> Events set to <code>Pending</code> status can be reviewed and approved by administrators with a single click.</li>
+                                        <li><strong>Clone/Duplicate:</strong> Open any event and click <strong>Duplicate Event</strong> to instantly clone schedules, categories, and settings for recurring meetings.</li>
+                                    </ul>
                                 </div>
                             </div>
                         </div>
 
                         <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
                             <h2 class="accordion-header">
-                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq5" style="font-size:0.875rem;">
-                                    How do I edit or delete an existing event?
+                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faqA6" style="font-size:0.875rem;">
+                                    How do I manage photo galleries and downloadable attachments?
                                 </button>
                             </h2>
-                            <div id="faq5" class="accordion-collapse collapse">
+                            <div id="faqA6" class="accordion-collapse collapse">
                                 <div class="accordion-body text-muted" style="font-size:0.85rem;">
-                                    Open the event from the <strong>Events</strong> list and click the <em>Edit</em> (pencil) icon. Make your changes and click <em>Save</em>. To delete, click the <em>Delete</em> (trash) icon and confirm the deletion in the popup.
+                                    On the Event Details page, you can upload multiple high-res gallery images with captions and cover photo selections. You can also upload event attachments (PDF rulebooks, brochures, schedules) which display automatic file size metadata.
                                 </div>
                             </div>
                         </div>
 
                         <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
                             <h2 class="accordion-header">
-                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq6" style="font-size:0.875rem;">
-                                    Why can't I see my newly created event on the Dashboard?
+                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faqA7" style="font-size:0.875rem;">
+                                    Where can I view the interactive Event Calendar?
                                 </button>
                             </h2>
-                            <div id="faq6" class="accordion-collapse collapse">
+                            <div id="faqA7" class="accordion-collapse collapse">
                                 <div class="accordion-body text-muted" style="font-size:0.85rem;">
-                                    The Dashboard shows <strong>upcoming events</strong> sorted by date. If the event date is in the past, it won't appear in the upcoming section. Check the <em>Events</em> list for a full view of all events.
+                                    Visit <strong>Events Schedule → Calendar View</strong> (<code>/event/calendar/</code>). The interactive calendar visually renders active, upcoming, and completed events with color-coded status badges and links to details.
                                 </div>
                             </div>
                         </div>
 
                     </div>
 
-                    <!-- Section: Members -->
-                    <p class="text-uppercase fw-bold mb-2 help-section-label" style="font-size:0.7rem;letter-spacing:0.08em;">👥 Members</p>
+                    <!-- Section: 👥 Members & Waiting List -->
+                    <p class="text-uppercase fw-bold mb-2 help-section-label" style="font-size:0.7rem;letter-spacing:0.08em;">👥 Members &amp; Waiting List Management</p>
                     <div class="accordion accordion-flush mb-4" id="faqMembersAdmin">
 
                         <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
                             <h2 class="accordion-header">
-                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq7" style="font-size:0.875rem;">
-                                    How do I add a new member/participant?
+                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faqA8" style="font-size:0.875rem;">
+                                    How does the automatic Waiting List work and how do I promote attendees?
                                 </button>
                             </h2>
-                            <div id="faq7" class="accordion-collapse collapse">
+                            <div id="faqA8" class="accordion-collapse collapse">
                                 <div class="accordion-body text-muted" style="font-size:0.85rem;">
-                                    Go to <strong>Members → Add Member</strong>. Enter the member's name, email, phone, and event association, then save. Members can also be registered directly from an event's detail page.
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
-                            <h2 class="accordion-header">
-                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq8" style="font-size:0.875rem;">
-                                    How do I search for a specific member?
-                                </button>
-                            </h2>
-                            <div id="faq8" class="accordion-collapse collapse">
-                                <div class="accordion-body text-muted" style="font-size:0.85rem;">
-                                    Use the <strong>Search bar</strong> at the top of the Members list page. You can filter by name, email, or event. The global navbar search (top of screen) also finds members instantly.
+                                    When an event reaches its <code>max_participants</code> limit, new registrants are automatically placed on the <strong>Waiting List</strong> with <code>Pending</code> status. Organizers can view the waitlist queue at <code>/event/&lt;id&gt;/waiting-list/</code> and click <strong>Promote</strong> to confirm their spot and automatically issue them a ticket pass.
                                 </div>
                             </div>
                         </div>
 
                     </div>
 
-                    <!-- Section: Venues -->
-                    <p class="text-uppercase fw-bold mb-2 help-section-label" style="font-size:0.7rem;letter-spacing:0.08em;">📍 Venues</p>
-                    <div class="accordion accordion-flush mb-4" id="faqVenuesAdmin">
-
-                        <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
-                            <h2 class="accordion-header">
-                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq9" style="font-size:0.875rem;">
-                                    How do I add a venue?
-                                </button>
-                            </h2>
-                            <div id="faq9" class="accordion-collapse collapse">
-                                <div class="accordion-body text-muted" style="font-size:0.85rem;">
-                                    Navigate to <strong>Venues → Add Venue</strong>. Provide the venue name, address, capacity, and any additional notes. Once saved, the venue will be available to select when creating or editing events.
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
-                            <h2 class="accordion-header">
-                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq10" style="font-size:0.875rem;">
-                                    I can't assign a venue to an event. Why?
-                                </button>
-                            </h2>
-                            <div id="faq10" class="accordion-collapse collapse">
-                                <div class="accordion-body text-muted" style="font-size:0.85rem;">
-                                    You must <strong>create a venue first</strong> before it appears in the event form dropdown. Go to <em>Venues → Add Venue</em>, save it, then return to the event form to select it.
-                                </div>
-                            </div>
-                        </div>
-
-                    </div>
-
-                    <!-- Section: Budget -->
-                    <p class="text-uppercase fw-bold mb-2 help-section-label" style="font-size:0.7rem;letter-spacing:0.08em;">💰 Budget</p>
-                    <div class="accordion accordion-flush mb-4" id="faqBudgetAdmin">
-
-                        <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
-                            <h2 class="accordion-header">
-                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq11" style="font-size:0.875rem;">
-                                    How do I track the budget for an event?
-                                </button>
-                            </h2>
-                            <div id="faq11" class="accordion-collapse collapse">
-                                <div class="accordion-body text-muted" style="font-size:0.85rem;">
-                                    Go to <strong>Budgets</strong> from the sidebar. Click <em>Add Budget</em> and link it to an event. You can add individual expense items with categories, amounts, and descriptions. The system automatically calculates totals and shows you overspend alerts.
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
-                            <h2 class="accordion-header">
-                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq12" style="font-size:0.875rem;">
-                                    Why is my budget showing a negative balance?
-                                </button>
-                            </h2>
-                            <div id="faq12" class="accordion-collapse collapse">
-                                <div class="accordion-body text-muted" style="font-size:0.85rem;">
-                                    A negative balance means your <strong>total expenses exceed the allocated budget</strong>. Review your expense items in the Budget detail page and either increase the allocated amount or reduce expenses.
-                                </div>
-                            </div>
-                        </div>
-
-                    </div>
-
-                    <!-- Section: Vendors & Contracts -->
-                    <p class="text-uppercase fw-bold mb-2 help-section-label" style="font-size:0.7rem;letter-spacing:0.08em;">🏪 Vendors &amp; Contracts</p>
-                    <div class="accordion accordion-flush mb-4" id="faqVendorsAdmin">
-
-                        <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
-                            <h2 class="accordion-header">
-                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq13" style="font-size:0.875rem;">
-                                    How do I add a vendor and link them to an event?
-                                </button>
-                            </h2>
-                            <div id="faq13" class="accordion-collapse collapse">
-                                <div class="accordion-body text-muted" style="font-size:0.85rem;">
-                                    Go to <strong>Vendors → Add Vendor</strong>. Fill in the vendor's name, service type, and contact details. Once saved, you can link them to events via <em>Contracts</em> and track service agreements.
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
-                            <h2 class="accordion-header">
-                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq14" style="font-size:0.875rem;">
-                                    How do I create a contract with a vendor?
-                                </button>
-                            </h2>
-                            <div id="faq14" class="accordion-collapse collapse">
-                                <div class="accordion-body text-muted" style="font-size:0.85rem;">
-                                    Go to <strong>Contracts → Add Contract</strong>. Select the vendor, associated event, start/end dates, and agreed cost. You can attach contract documents and set payment status. Contracts are tracked separately from budget items.
-                                </div>
-                            </div>
-                        </div>
-
-                    </div>
-
-                    <!-- Section: Tickets & QR Check-in -->
-                    <p class="text-uppercase fw-bold mb-2 help-section-label" style="font-size:0.7rem;letter-spacing:0.08em;">🎫 Tickets &amp; QR Check-in</p>
+                    <!-- Section: 🎫 QR Scanner & Attendance Check-In -->
+                    <p class="text-uppercase fw-bold mb-2 help-section-label" style="font-size:0.7rem;letter-spacing:0.08em;">🎫 Tickets &amp; Webcam QR Check-In</p>
                     <div class="accordion accordion-flush mb-4" id="faqTicketsAdmin">
 
                         <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
                             <h2 class="accordion-header">
-                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq15" style="font-size:0.875rem;">
-                                    How does the QR code check-in system work?
+                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faqA9" style="font-size:0.875rem;">
+                                    How do staff members use the live Webcam QR Scanner?
                                 </button>
                             </h2>
-                            <div id="faq15" class="accordion-collapse collapse">
+                            <div id="faqA9" class="accordion-collapse collapse">
                                 <div class="accordion-body text-muted" style="font-size:0.85rem;">
-                                    Each registered member receives a unique QR code ticket. At the event entrance, open <strong>QR Scanner</strong> from the sidebar. Allow camera access and point the webcam at the attendee's QR code. The system will instantly validate and mark them as checked-in.
+                                    Navigate to <strong>QR Check-in</strong> (<code>/qr-scanner/</code>). Grant camera permissions when prompted. Point the camera at the attendee's mobile QR code or printed ticket. The system validates the token in real-time, marks the attendee as <code>Present</code>, stamps the entry time, and records the verifying staff member. Duplicate scans are automatically blocked.
                                 </div>
                             </div>
                         </div>
 
                         <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
                             <h2 class="accordion-header">
-                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq16" style="font-size:0.875rem;">
-                                    The camera is not working on the QR Scanner page. What should I do?
+                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faqA10" style="font-size:0.875rem;">
+                                    Can I manually log attendance or reset a scanned ticket?
                                 </button>
                             </h2>
-                            <div id="faq16" class="accordion-collapse collapse">
+                            <div id="faqA10" class="accordion-collapse collapse">
                                 <div class="accordion-body text-muted" style="font-size:0.85rem;">
-                                    Make sure you have <strong>allowed camera permissions</strong> in your browser. The site must be served over <strong>HTTPS</strong> (or localhost) for camera access to work. Check your browser's address bar for a camera icon and click it to grant access.
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
-                            <h2 class="accordion-header">
-                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq17" style="font-size:0.875rem;">
-                                    A QR code scan shows "Invalid Ticket". What does this mean?
-                                </button>
-                            </h2>
-                            <div id="faq17" class="accordion-collapse collapse">
-                                <div class="accordion-body text-muted" style="font-size:0.85rem;">
-                                    This means the QR code is either <strong>not registered</strong> in the system, belongs to a different event, or has already been used for check-in (duplicate scan). Verify the ticket in the Members list and regenerate if necessary.
+                                    Yes. View the Attendance records at <code>/attendance/</code> to check entry logs. If an attendee leaves or a ticket was scanned by mistake, organizers can reset the ticket status back to <code>Active</code> from the ticket details view.
                                 </div>
                             </div>
                         </div>
 
                     </div>
 
-                    <!-- Section: Resources -->
-                    <p class="text-uppercase fw-bold mb-2 help-section-label" style="font-size:0.7rem;letter-spacing:0.08em;">📦 Resources</p>
+                    <!-- Section: 💰 Budgets & Expense Approvals -->
+                    <p class="text-uppercase fw-bold mb-2 help-section-label" style="font-size:0.7rem;letter-spacing:0.08em;">💰 Financial Accounting &amp; Expense Approvals</p>
+                    <div class="accordion accordion-flush mb-4" id="faqBudgetAdmin">
+
+                        <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faqA11" style="font-size:0.875rem;">
+                                    How do I allocate budgets and manage expense approvals?
+                                </button>
+                            </h2>
+                            <div id="faqA11" class="accordion-collapse collapse">
+                                <div class="accordion-body text-muted" style="font-size:0.85rem;">
+                                    Go to <strong>Budgets</strong> from the sidebar. Create a budget cap for an event. You can log itemized expenses categorized across <em>Catering, Audio/Visual, Decoration, Marketing,</em> and <em>Others</em>, along with PDF invoice attachments. Administrators can review and click <strong>Approve</strong> to deduct from the remaining balance and update visual burn-rate charts.
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Section: 📦 Logistics, Inventory & Venues -->
+                    <p class="text-uppercase fw-bold mb-2 help-section-label" style="font-size:0.7rem;letter-spacing:0.08em;">📦 Logistics, Warehouse Inventory &amp; Venues</p>
                     <div class="accordion accordion-flush mb-4" id="faqResourcesAdmin">
 
                         <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
                             <h2 class="accordion-header">
-                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq18" style="font-size:0.875rem;">
-                                    How do I manage equipment and logistics resources?
+                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faqA12" style="font-size:0.875rem;">
+                                    How do I allocate warehouse equipment without double-booking?
                                 </button>
                             </h2>
-                            <div id="faq18" class="accordion-collapse collapse">
+                            <div id="faqA12" class="accordion-collapse collapse">
                                 <div class="accordion-body text-muted" style="font-size:0.85rem;">
-                                    Navigate to <strong>Resources → Add Resource</strong>. You can log equipment (projectors, microphones, tables, etc.), specify quantity, and assign them to events. The resource list helps you track availability and avoid double-booking.
+                                    Navigate to <strong>Resources</strong>. Register inventory assets (Equipment, Transportation, Staff, Furniture) with total quantities and photos. Use <em>Allocate Resource</em> to assign specific quantities to an event. The system automatically validates available stock to prevent over-allocation.
                                 </div>
                             </div>
                         </div>
 
                     </div>
+
+                    <!-- Section: 🤝 Vendors & Contracts -->
+                    <p class="text-uppercase fw-bold mb-2 help-section-label" style="font-size:0.7rem;letter-spacing:0.08em;">🤝 Vendors &amp; Legal Contracts</p>
+                    <div class="accordion accordion-flush mb-4" id="faqVendorsAdmin">
+
+                        <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faqA13" style="font-size:0.875rem;">
+                                    How do I track suppliers, performance ratings, and contracts?
+                                </button>
+                            </h2>
+                            <div id="faqA13" class="accordion-collapse collapse">
+                                <div class="accordion-body text-muted" style="font-size:0.85rem;">
+                                    Register external contractors in the <strong>Vendors</strong> directory with contact info and 5-star performance ratings. In <strong>Contracts</strong>, draft agreements linked to events with contract amounts, terms, start/end dates, agreement status, and signed PDF document uploads.
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Section: 📢 Announcements & Targeted Bulletins -->
+                    <p class="text-uppercase fw-bold mb-2 help-section-label" style="font-size:0.7rem;letter-spacing:0.08em;">📢 Targeted Broadcast Announcements</p>
+                    <div class="accordion accordion-flush mb-4" id="faqAnnounceAdmin">
+
+                        <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faqA14" style="font-size:0.875rem;">
+                                    How do I publish audience-targeted announcements?
+                                </button>
+                            </h2>
+                            <div id="faqA14" class="accordion-collapse collapse">
+                                <div class="accordion-body text-muted" style="font-size:0.85rem;">
+                                    Navigate to <strong>Announcements → Create Announcement</strong>. Choose the target audience: <em>All Users, Admin Only, Organizer Only, Volunteer Only,</em> or <em>Viewer/Student Only</em>. Bulletins automatically trigger top navbar alerts for the target audience.
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+
                     {% else %}
                     <!-- ==================== PARTICIPANT / STUDENT FAQ ==================== -->
-                    <!-- Section: Getting Started -->
+                    
+                    <!-- Section: 🚀 Getting Started -->
                     <p class="text-uppercase fw-bold mb-2 help-section-label" style="font-size:0.7rem;letter-spacing:0.08em;">🚀 Getting Started</p>
                     <div class="accordion accordion-flush mb-4" id="faqGettingStartedUser">
 
                         <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
                             <h2 class="accordion-header">
-                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faqUser1" style="font-size:0.875rem;">
-                                    How do I log in to the system?
+                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faqU1" style="font-size:0.875rem;">
+                                    How do I create an account or reset my password?
                                 </button>
                             </h2>
-                            <div id="faqUser1" class="accordion-collapse collapse">
+                            <div id="faqU1" class="accordion-collapse collapse">
                                 <div class="accordion-body text-muted" style="font-size:0.85rem;">
-                                    Navigate to the <strong>Login page</strong> and enter your username and password. If you don't have an account, click <em>Register</em> to create one. After successful login you will be redirected to the Dashboard.
+                                    Click <strong>Register</strong> on the login page to create your student account. If you forget your password, click <em>Forgot Password</em> on the login screen, enter your email, and follow the recovery instructions.
                                 </div>
                             </div>
                         </div>
 
                         <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
                             <h2 class="accordion-header">
-                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faqUser2" style="font-size:0.875rem;">
-                                    I forgot my password. How do I reset it?
+                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faqU2" style="font-size:0.875rem;">
+                                    How do I update my profile avatar and contact details?
                                 </button>
                             </h2>
-                            <div id="faqUser2" class="accordion-collapse collapse">
+                            <div id="faqU2" class="accordion-collapse collapse">
                                 <div class="accordion-body text-muted" style="font-size:0.85rem;">
-                                    On the Login page, click <strong>Forgot Password</strong>. Enter your registered email address and follow the instructions sent to your inbox to reset your password.
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
-                            <h2 class="accordion-header">
-                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faqUser3" style="font-size:0.875rem;">
-                                    How do I update my profile photo or personal details?
-                                </button>
-                            </h2>
-                            <div id="faqUser3" class="accordion-collapse collapse">
-                                <div class="accordion-body text-muted" style="font-size:0.85rem;">
-                                    Click your avatar in the top-right corner and select <strong>Profile</strong>. From there you can upload a profile photo, update your name, email, phone number, and bio. Click <em>Save Changes</em> when done.
+                                    Click your avatar in the top-right corner and select <strong>Profile</strong>. You can upload an avatar photo, edit your name, phone number, and bio, and customize your visual theme.
                                 </div>
                             </div>
                         </div>
 
                     </div>
 
-                    <!-- Section: Events -->
-                    <p class="text-uppercase fw-bold mb-2 help-section-label" style="font-size:0.7rem;letter-spacing:0.08em;">📅 Events &amp; Registration</p>
+                    <!-- Section: 📅 Events & Registration -->
+                    <p class="text-uppercase fw-bold mb-2 help-section-label" style="font-size:0.7rem;letter-spacing:0.08em;">📅 Event Discovery, Registration &amp; Waitlists</p>
                     <div class="accordion accordion-flush mb-4" id="faqEventsUser">
 
                         <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
                             <h2 class="accordion-header">
-                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faqUser4" style="font-size:0.875rem;">
+                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faqU3" style="font-size:0.875rem;">
                                     How do I register for an event?
                                 </button>
                             </h2>
-                            <div id="faqUser4" class="accordion-collapse collapse">
+                            <div id="faqU3" class="accordion-collapse collapse">
                                 <div class="accordion-body text-muted" style="font-size:0.85rem;">
-                                    Go to the <strong>Events Schedule</strong> in the sidebar. Click on any event card to view the details page, and click the <strong>Register for Event</strong> button. Once registered, a ticket QR code will be generated for you.
+                                    Browse the <strong>Events Schedule</strong> from the sidebar. Click on any event card to view the details page, then click <strong>Register Now</strong>. Enter your department, academic year, and contact info to confirm your enrollment.
                                 </div>
                             </div>
                         </div>
 
                         <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
                             <h2 class="accordion-header">
-                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faqUser5" style="font-size:0.875rem;">
-                                    Can I cancel my registration for an event?
+                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faqU4" style="font-size:0.875rem;">
+                                    What happens if an event is full? (Waiting List)
                                 </button>
                             </h2>
-                            <div id="faqUser5" class="accordion-collapse collapse">
+                            <div id="faqU4" class="accordion-collapse collapse">
                                 <div class="accordion-body text-muted" style="font-size:0.85rem;">
-                                    Yes, if you can no longer attend, please contact the event organizer directly using the details provided on the event details page to request cancellation.
+                                    If an event has reached maximum capacity, you will be automatically enrolled in the <strong>Waiting List</strong> (<code>Pending</code> status). If a spot opens up and an organizer promotes your registration, your ticket QR code will become active immediately.
                                 </div>
                             </div>
                         </div>
 
                         <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
                             <h2 class="accordion-header">
-                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faqUser6" style="font-size:0.875rem;">
-                                    How do I share an event with friends?
+                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faqU5" style="font-size:0.875rem;">
+                                    How do I share an event with friends or download a flyer?
                                 </button>
                             </h2>
-                            <div id="faqUser6" class="accordion-collapse collapse">
+                            <div id="faqU5" class="accordion-collapse collapse">
                                 <div class="accordion-body text-muted" style="font-size:0.85rem;">
-                                    On any event detail page, click the <strong>Share</strong> button. This opens a modal containing the registration link which you can copy, and a QR code flyer which you can download as an image.
+                                    On any event detail page, click the <strong>Share</strong> button. This opens a modal with a high-contrast QR code pointing to the registration page. You can copy the link or download the flyer as a PNG image to share on social media.
                                 </div>
                             </div>
                         </div>
 
                     </div>
 
-                    <!-- Section: My Tickets -->
-                    <p class="text-uppercase fw-bold mb-2 help-section-label" style="font-size:0.7rem;letter-spacing:0.08em;">🎫 My Tickets &amp; Check-in</p>
+                    <!-- Section: 🎫 Tickets & QR Check-In -->
+                    <p class="text-uppercase fw-bold mb-2 help-section-label" style="font-size:0.7rem;letter-spacing:0.08em;">🎫 My Tickets, QR Passes &amp; PDF Downloads</p>
                     <div class="accordion accordion-flush mb-4" id="faqTicketsUser">
 
                         <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
                             <h2 class="accordion-header">
-                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faqUser7" style="font-size:0.875rem;">
-                                    Where can I find my event tickets?
+                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faqU6" style="font-size:0.875rem;">
+                                    Where are my tickets and how do I download a printable PDF?
                                 </button>
                             </h2>
-                            <div id="faqUser7" class="accordion-collapse collapse">
+                            <div id="faqU6" class="accordion-collapse collapse">
                                 <div class="accordion-body text-muted" style="font-size:0.85rem;">
-                                    Click on <strong>My Tickets</strong> in the sidebar. You will see a list of all your registered events. Click on any ticket row to view the ticket details and display your entry QR code.
+                                    Go to <strong>My Tickets</strong> in the sidebar. Click on any ticket to view your digital pass and unique ticket number. Click <strong>Download PDF Ticket</strong> to save a clean, high-resolution printable PDF ticket with your QR pass.
                                 </div>
                             </div>
                         </div>
 
                         <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
                             <h2 class="accordion-header">
-                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faqUser8" style="font-size:0.875rem;">
+                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faqU7" style="font-size:0.875rem;">
                                     How do I check in at the event entrance?
                                 </button>
                             </h2>
-                            <div id="faqUser8" class="accordion-collapse collapse">
+                            <div id="faqU7" class="accordion-collapse collapse">
                                 <div class="accordion-body text-muted" style="font-size:0.85rem;">
-                                    Open your ticket QR code on your mobile device under <em>My Tickets</em> and present it to the event coordinators at the entrance. They will scan your code to confirm your registration and mark you as checked-in.
+                                    Open your ticket QR code under <em>My Tickets</em> on your phone (or bring your printed PDF ticket). Present it to the event volunteer at the registration desk, who will scan it with the webcam scanner to grant entry.
                                 </div>
                             </div>
                         </div>
@@ -691,82 +652,83 @@
                     </div>
                     {% endif %}
 
-                    <!-- Section: Chat -->
-                    <p class="text-uppercase fw-bold mb-2 help-section-label" style="font-size:0.7rem;letter-spacing:0.08em;">💬 Chat</p>
-                    <div class="accordion accordion-flush mb-4" id="faqChat">
+                    <!-- Section: 💬 Communications & Chatrooms -->
+                    <p class="text-uppercase fw-bold mb-2 help-section-label" style="font-size:0.7rem;letter-spacing:0.08em;">💬 Direct Messaging &amp; Event Group Chats</p>
+                    <div class="accordion accordion-flush mb-4" id="faqChatGlobal">
 
                         <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
                             <h2 class="accordion-header">
-                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq19" style="font-size:0.875rem;">
-                                    How do I use the AI Chatbot Assistant?
+                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faqC1" style="font-size:0.875rem;">
+                                    How do I direct message other users or join event chatrooms?
                                 </button>
                             </h2>
-                            <div id="faq19" class="accordion-collapse collapse">
+                            <div id="faqC1" class="accordion-collapse collapse">
                                 <div class="accordion-body text-muted" style="font-size:0.85rem;">
-                                    Click the floating chat bubble in the bottom-right corner of the screen to open the assistant. You can ask it to find upcoming events, show your active registrations, or help you navigate the platform.
+                                    Go to <strong>Messages</strong> (<code>/messages/</code>) from the sidebar. You can start a private 1-on-1 direct conversation with any user on the platform. Additionally, every event you register for unlocks access to an <strong>Event Group Chat</strong> where you can discuss schedules and coordinate with organizers.
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faqC2" style="font-size:0.875rem;">
+                                    How does the AI Chatbot Assistant work?
+                                </button>
+                            </h2>
+                            <div id="faqC2" class="accordion-collapse collapse">
+                                <div class="accordion-body text-muted" style="font-size:0.85rem;">
+                                    Click the floating robot icon in the bottom-right corner to open the <strong>EventOS AI Assistant</strong>. Powered by Google Gemini (with an automatic offline fallback), you can ask it questions like <em>"What events am I registered for?"</em>, <em>"When is the Hackathon?"</em>, or <em>"How do I download my ticket?"</em> and receive smart, clickable navigation answers.
                                 </div>
                             </div>
                         </div>
 
                     </div>
 
-                    <!-- Section: General / UI -->
-                    <p class="text-uppercase fw-bold mb-2 help-section-label" style="font-size:0.7rem;letter-spacing:0.08em;">⚙️ General &amp; UI</p>
-                    <div class="accordion accordion-flush mb-4" id="faqGeneral">
+                    <!-- Section: 🎨 Theming, Shortcuts & Troubleshooting -->
+                    <p class="text-uppercase fw-bold mb-2 help-section-label" style="font-size:0.7rem;letter-spacing:0.08em;">🎨 Customization, Shortcuts &amp; Support</p>
+                    <div class="accordion accordion-flush mb-4" id="faqGeneralGlobal">
 
                         <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
                             <h2 class="accordion-header">
-                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq21" style="font-size:0.875rem;">
-                                    How do I switch to Dark Mode?
+                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faqG1" style="font-size:0.875rem;">
+                                    How do I customize Dark Mode, Accent Colors, Fonts &amp; Layout?
                                 </button>
                             </h2>
-                            <div id="faq21" class="accordion-collapse collapse">
+                            <div id="faqG1" class="accordion-collapse collapse">
                                 <div class="accordion-body text-muted" style="font-size:0.85rem;">
-                                    Click the <strong>Palette icon</strong> (🎨) in the top navbar to open the <em>Personalize</em> drawer. Toggle the <strong>Dark Mode</strong> switch to enable it. Your preference is saved in the browser and persists across sessions.
+                                    Click the <strong>Palette icon</strong> (🎨) in the top navbar to open the <em>Personalize Drawer</em>:
+                                    <ul class="mt-2 mb-0 ps-3">
+                                        <li><strong>Theme Mode:</strong> Toggle Light, Dark, or System auto-detect.</li>
+                                        <li><strong>Accent Colors:</strong> Choose from 6 curated swatches (Indigo, Ocean Blue, Teal, Rose, Violet, Emerald).</li>
+                                        <li><strong>Typography:</strong> Switch between Plus Jakarta Sans, Inter, Poppins, or Outfit.</li>
+                                        <li><strong>Accessibility:</strong> Adjust border radius, toggle compact view mode, or enable reduced motion.</li>
+                                    </ul>
                                 </div>
                             </div>
                         </div>
 
                         <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
                             <h2 class="accordion-header">
-                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq22" style="font-size:0.875rem;">
-                                    How do I use the Command Palette (quick search)?
+                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faqG2" style="font-size:0.875rem;">
+                                    How do I use the Global Search &amp; Command Palette?
                                 </button>
                             </h2>
-                            <div id="faq22" class="accordion-collapse collapse">
+                            <div id="faqG2" class="accordion-collapse collapse">
                                 <div class="accordion-body text-muted" style="font-size:0.85rem;">
-                                    Press <strong>Ctrl + K</strong> (or <strong>Cmd + K</strong> on Mac) anywhere in the app to open the Command Palette. Type the name of any page (e.g. "events", "tickets", "profile") to jump there instantly. Press <em>Esc</em> to close.
+                                    Press <strong>Ctrl + K</strong> (or <strong>Cmd + K</strong> on Mac, or <strong>/</strong>) anywhere to open the Command Palette. Type any query to find events, members, categories, venues, and announcements with instant live suggestions.
                                 </div>
                             </div>
                         </div>
 
                         <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
                             <h2 class="accordion-header">
-                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq23" style="font-size:0.875rem;">
-                                    The page is not loading or showing errors. What should I do?
+                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faqG3" style="font-size:0.875rem;">
+                                    How do I contact support or report an issue?
                                 </button>
                             </h2>
-                            <div id="faq23" class="accordion-collapse collapse">
+                            <div id="faqG3" class="accordion-collapse collapse">
                                 <div class="accordion-body text-muted" style="font-size:0.85rem;">
-                                    Try the following steps: <br>
-                                    1. <strong>Refresh the page</strong> (F5 or Ctrl+R). <br>
-                                    2. <strong>Clear your browser cache</strong> (Ctrl+Shift+Delete). <br>
-                                    3. Check your <strong>internet connection</strong>. <br>
-                                    4. Log out and log back in. <br>
-                                    If the issue persists, contact your system administrator.
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="accordion-item help-faq-item border rounded-3 mb-2 overflow-hidden">
-                            <h2 class="accordion-header">
-                                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq24" style="font-size:0.875rem;">
-                                    How do I change the accent color or font of the interface?
-                                </button>
-                            </h2>
-                            <div id="faq24" class="accordion-collapse collapse">
-                                <div class="accordion-body text-muted" style="font-size:0.85rem;">
-                                    Open the <strong>Personalize drawer</strong> by clicking the Palette icon (🎨) in the top navbar. From there, choose an <em>Accent Color</em> swatch and select a <em>Typography</em> font. Changes apply instantly and are saved in your browser.
+                                    Click <strong>Contact &amp; Support</strong> from the sidebar (or visit <code>/contact/</code>). Fill in your query and click submit. When logged in, your ticket is automatically linked to your student account for swift resolution by coordinators.
                                 </div>
                             </div>
                         </div>

@@ -772,3 +772,25 @@ body.dark-mode #helpNoResults p {
 body.dark-mode #helpModal .modal-body::-webkit-scrollbar-track { background: var(--dm-raised) !important; }
 body.dark-mode #helpModal .modal-body::-webkit-scrollbar-thumb { background: var(--dm-overlay) !important; }
 
+/* --------------------------------------------------------------------------
+   BRAND LOGO LIGHT / DARK MODE TOGGLING
+   -------------------------------------------------------------------------- */
+.brand-logo-dark,
+.d-light-none {
+    display: none !important;
+}
+
+body.dark-mode .brand-logo-light,
+body.dark-mode .d-dark-none {
+    display: none !important;
+}
+
+body.dark-mode .brand-logo-dark,
+body.dark-mode .d-light-none {
+    display: inline-block !important;
+}
+
+body.dark-mode .sidebar-brand-text {
+    color: #FFFFFF !important;
+}
+

@@ -1,0 +1,117 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Verify Certificate | EventOS{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8 col-md-10">
+            {% if is_valid %}
+            <!-- Authentic Certificate Card -->
+            <div class="card shadow-lg border-0 overflow-hidden" style="border-radius: 20px;">
+                <!-- Header Status Banner -->
+                <div class="bg-success bg-gradient text-white p-4 text-center">
+                    <div class="d-inline-flex align-items-center justify-content-center bg-white text-success rounded-circle mb-3 shadow" style="width: 72px; height: 72px;">
+                        <i class="bi bi-patch-check-fill fs-1"></i>
+                    </div>
+                    <h3 class="fw-bold mb-1">Authentic Certificate Verified</h3>
+                    <p class="mb-0 text-white-50 small">This official credential was issued and cryptographically verified by EventOS.</p>
+                </div>
+
+                <div class="card-body p-4 p-md-5">
+                    <!-- Certificate Details Grid -->
+                    <div class="text-center mb-4 pb-3 border-bottom">
+                        <span class="badge bg-primary-subtle text-primary text-uppercase px-3 py-2 rounded-pill fw-semibold mb-2">
+                            {{ certificate.get_certificate_type_display }}
+                        </span>
+                        <h2 class="fw-bold text-dark mb-1">{{ certificate.member.name }}</h2>
+                        {% if certificate.member.department %}
+                        <p class="text-muted mb-0"><i class="bi bi-building me-1"></i>Department of {{ certificate.member.department }}</p>
+                        {% endif %}
+                    </div>
+
+                    <div class="row g-4 mb-4">
+                        <div class="col-md-6">
+                            <div class="p-3 rounded bg-light border">
+                                <span class="text-muted small text-uppercase fw-semibold d-block mb-1">Event Title</span>
+                                <h6 class="fw-bold text-dark mb-0">{{ certificate.event.name }}</h6>
+                                <span class="badge bg-secondary-subtle text-secondary small mt-1">{{ certificate.event.category.name }}</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="p-3 rounded bg-light border">
+                                <span class="text-muted small text-uppercase fw-semibold d-block mb-1">Date of Event</span>
+                                <h6 class="fw-bold text-dark mb-0">
+                                    <i class="bi bi-calendar3 me-1 text-primary"></i>{{ certificate.event.start_date }}{% if certificate.event.start_date != certificate.event.end_date %} to {{ certificate.event.end_date }}{% endif %}
+                                </h6>
+                                <small class="text-muted">{{ certificate.event.venue.name|default:"Campus Venue" }}</small>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="p-3 rounded bg-light border">
+                                <span class="text-muted small text-uppercase fw-semibold d-block mb-1">Date Issued</span>
+                                <span class="fw-semibold text-dark"><i class="bi bi-clock-history me-1 text-info"></i>{{ certificate.issued_at|date:"F d, Y" }}</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="p-3 rounded bg-light border">
+                                <span class="text-muted small text-uppercase fw-semibold d-block mb-1">Unique Certificate ID</span>
+                                <code class="small text-primary fw-bold">{{ certificate.certificate_id }}</code>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="d-flex flex-column flex-sm-row justify-content-center gap-3 pt-3 border-top">
+                        {% if certificate.pdf_file %}
+                        <a href="{% url 'download_certificate_pdf' certificate.certificate_id %}" class="btn btn-primary px-4 py-2 rounded-pill shadow-sm">
+                            <i class="bi bi-file-earmark-pdf-fill me-2"></i>Download Official PDF
+                        </a>
+                        {% endif %}
+                        <a href="{% url 'landing' %}" class="btn btn-outline-secondary px-4 py-2 rounded-pill">
+                            <i class="bi bi-house me-2"></i>Return Home
+                        </a>
+                    </div>
+                </div>
+
+                <div class="card-footer bg-light text-center py-3 text-muted small">
+                    <i class="bi bi-shield-lock-fill text-success me-1"></i>Tamper-Proof Verification Record • Verification Token: {{ certificate.certificate_id }}
+                </div>
+            </div>
+
+            {% else %}
+            <!-- Invalid / Not Found Certificate Card -->
+            <div class="card shadow-lg border-0 overflow-hidden" style="border-radius: 20px;">
+                <div class="bg-danger bg-gradient text-white p-4 text-center">
+                    <div class="d-inline-flex align-items-center justify-content-center bg-white text-danger rounded-circle mb-3 shadow" style="width: 72px; height: 72px;">
+                        <i class="bi bi-x-octagon-fill fs-1"></i>
+                    </div>
+                    <h3 class="fw-bold mb-1">Certificate Not Found or Invalid</h3>
+                    <p class="mb-0 text-white-50 small">The certificate identifier does not match any record in the EventOS system.</p>
+                </div>
+
+                <div class="card-body p-5 text-center">
+                    <p class="text-muted mb-4">
+                        We could not verify the credential with ID: <br>
+                        <code class="fs-6 text-danger fw-bold">{{ certificate_id_str }}</code>
+                    </p>
+                    <div class="alert alert-warning border-0 d-inline-block text-start" style="max-width: 500px;">
+                        <h6 class="fw-bold mb-1"><i class="bi bi-exclamation-triangle-fill me-2"></i>Possible Reasons:</h6>
+                        <ul class="small mb-0 ps-3">
+                            <li>The verification link was mistyped or truncated.</li>
+                            <li>The event certificate has not yet been authorized or issued.</li>
+                            <li>The credential is fraudulent or expired.</li>
+                        </ul>
+                    </div>
+                    <div class="mt-4">
+                        <a href="{% url 'landing' %}" class="btn btn-secondary px-4 py-2 rounded-pill">
+                            <i class="bi bi-arrow-left me-2"></i>Back to EventOS
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

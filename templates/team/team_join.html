@@ -1,0 +1,68 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Join a Team | EventOS{% endblock %}
+
+{% block breadcrumbs %}
+<li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Home</a></li>
+{% if event %}
+<li class="breadcrumb-item"><a href="{% url 'event_details' event.id %}">{{ event.name|truncatechars:20 }}</a></li>
+{% endif %}
+<li class="breadcrumb-item active" aria-current="page">Join Team</li>
+{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-6 col-md-8">
+            <div class="card shadow-sm border-0" style="border-radius: 20px;">
+                <div class="card-header bg-primary bg-gradient text-white p-4 text-center" style="border-top-left-radius: 20px; border-top-right-radius: 20px;">
+                    <div class="d-inline-flex align-items-center justify-content-center bg-white text-primary rounded-circle mb-3 shadow" style="width: 64px; height: 64px;">
+                        <i class="bi bi-people-fill fs-2"></i>
+                    </div>
+                    <h3 class="fw-bold mb-1">Join an Existing Team</h3>
+                    <p class="mb-0 text-white-50 small">{% if event %}{{ event.name }}{% else %}Enter the team invite code provided by your leader{% endif %}</p>
+                </div>
+
+                <div class="card-body p-4 p-md-5">
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="mb-4 text-center">
+                            <label class="form-label fw-bold text-dark mb-2">Team Invite Code</label>
+                            <div class="d-flex justify-content-center">
+                                <div style="max-width: 320px; width: 100%;">
+                                    {{ form.team_code }}
+                                </div>
+                            </div>
+                            <div class="form-text mt-2">Enter the 6-character code (e.g. <code>A1B2C3</code>)</div>
+                        </div>
+
+                        <div class="p-3 bg-light rounded-3 border mb-4">
+                            <h6 class="fw-bold text-dark mb-2"><i class="bi bi-shield-check text-primary me-2"></i>What Happens Next:</h6>
+                            <ul class="small text-muted mb-0 ps-3">
+                                <li>You will be instantly registered in the event and added to the team roster.</li>
+                                <li>Your individual ticket pass will be provisioned automatically.</li>
+                                <li>You will gain access to the team dashboard and project workspace.</li>
+                            </ul>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary btn-lg rounded-pill fw-semibold shadow-sm">
+                                <i class="bi bi-box-arrow-in-right me-1"></i>Join Team Now
+                            </button>
+                            {% if event %}
+                            <a href="{% url 'event_details' event.id %}" class="btn btn-outline-secondary rounded-pill">
+                                Back to Event Details
+                            </a>
+                            {% else %}
+                            <a href="{% url 'event_list' %}" class="btn btn-outline-secondary rounded-pill">
+                                Explore Events
+                            </a>
+                            {% endif %}
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -28,8 +28,11 @@ urlpatterns = [
     path('password-reset-confirm/<uidb64>/<token>/', auth_views.PasswordResetConfirmView.as_view(template_name='authentication/password_reset_confirm.html'), name='password_reset_confirm'),
     path('password-reset-complete/', auth_views.PasswordResetCompleteView.as_view(template_name='authentication/password_reset_complete.html'), name='password_reset_complete'),
     
-    # Admin Panel (Protected)
-    path('dashboard/', views.dashboard_view, name='dashboard'),
+    # Dashboard Routes (Role-based split)
+    path('dashboard/', views.dashboard_router, name='dashboard'),
+    path('dashboard/participant/', views.participant_dashboard_view, name='participant_dashboard'),
+    path('dashboard/admin/', views.admin_dashboard_view, name='admin_dashboard'),
+    path('dashboard/legacy/', views.dashboard_view, name='dashboard_legacy'),
     path('profile/', views.profile_view, name='profile'),
     
     # Category CRUD
@@ -137,6 +140,22 @@ urlpatterns = [
     path('events/<int:event_id>/chat/send/', views.send_event_message, name='send_event_message'),
     path('events/<int:event_id>/chat/messages/', views.get_event_chat_messages, name='get_event_chat_messages'),
     path('messages/mark-read/<int:user_id>/', views.mark_messages_read, name='mark_messages_read'),
+    # Certificates
+    path('verify/<uuid:certificate_id>/', views.verify_certificate, name='verify_certificate'),
+    path('certificates/my/', views.my_certificates, name='my_certificates'),
+    path('certificates/<uuid:certificate_id>/download/', views.download_certificate_pdf, name='download_certificate_pdf'),
+    path('event/<int:event_id>/certificates/generate/', views.generate_event_certificates, name='generate_event_certificates'),
+
+    # Teams & Hackathons
+    path('event/<int:event_id>/team/create/', views.create_team, name='create_team'),
+    path('event/<int:event_id>/team/join/', views.join_team, name='join_team_for_event'),
+    path('team/join/', views.join_team, name='join_team'),
+    path('team/<int:team_id>/', views.team_detail, name='team_detail'),
+    path('event/<int:event_id>/team/<int:team_id>/', views.team_detail, name='event_team_detail'),
+    path('team/<int:team_id>/leave/', views.leave_team, name='leave_team'),
+    path('event/<int:event_id>/leaderboard/', views.event_leaderboard, name='event_leaderboard'),
+    path('event/<int:event_id>/leaderboard/manage/', views.manage_leaderboard, name='manage_leaderboard'),
+
     # Role Management
     path('users/roles/', views.role_management_view, name='role_management'),
     path('users/roles/<int:user_id>/update/', views.update_user_role, name='update_user_role'),

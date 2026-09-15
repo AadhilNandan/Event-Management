@@ -9,13 +9,13 @@ from django.core.cache import cache
 from datetime import date
 from django.core.exceptions import PermissionDenied
 
-from .models import Category, Event, Member, Contact, Message, Venue, Sponsor, Resource, ResourceAllocation, Vendor, Contract, Ticket, Budget, Expense, Attendance, Announcement, RoleChangeLog, UserProfile
-from .forms import CategoryForm, EventForm, MemberForm, ContactForm, UserSignupForm, SelfRegistrationForm, VenueForm, SponsorForm, ResourceForm, ResourceAllocationForm, VendorForm, ContractForm, BudgetForm, ExpenseForm, AnnouncementForm
+from .models import Category, Event, Member, Contact, Message, Venue, Sponsor, Resource, ResourceAllocation, Vendor, Contract, Ticket, Budget, Expense, Attendance, Announcement, RoleChangeLog, UserProfile, Team, TeamMembership, Certificate
+from .forms import CategoryForm, EventForm, MemberForm, ContactForm, UserSignupForm, SelfRegistrationForm, VenueForm, SponsorForm, ResourceForm, ResourceAllocationForm, VendorForm, ContractForm, BudgetForm, ExpenseForm, AnnouncementForm, TeamForm, TeamJoinForm, LeaderboardManageForm, CertificateBulkGenerateForm
 from .decorators import role_required, organizer_required, admin_required, superuser_required
 from django.views.decorators.csrf import csrf_exempt
-from django.http import JsonResponse, HttpResponse
+from django.http import JsonResponse, HttpResponse, FileResponse
 from django.utils import timezone
-from .utils import generate_ticket_qr, generate_ticket_pdf, generate_pdf_report
+from .utils import generate_ticket_qr, generate_ticket_pdf, generate_pdf_report, generate_certificate_qr, generate_certificate_pdf, user_can_manage_event
 import csv
 import json
 import logging
@@ -214,68 +214,7 @@ def get_dashboard_ai_insights(is_staff=False):
                     'over_by': float(expenses_sum - b.total_amount)
                 })
 
-    # Try Gemini API for real-time natural language insight generation
-    api_key = os.environ.get('GEMINI_API_KEY')
-    if api_key:
-        try:
-            from google import genai
-            from google.genai import types
-
-            client = genai.Client(api_key=api_key)
-
-            role_description = "a platform data analyst" if is_staff else "a platform guide"
-            audience_note = (
-                "You are writing for administrators. You can include budget overshoots and administrative details."
-                if is_staff else
-                "You are writing for student/participant users. Do NOT mention budgets, financial records, expenses, or administrative vendor/sponsorship configurations. Focus on event categories, scheduling, and popular events."
-            )
-
-            system_prompt = (
-                f"You are {role_description} for EventOS, an event management application.\n"
-                "Your task is to analyze the platform statistics provided and generate exactly 3 distinct, accurate, and actionable insights.\n"
-                f"{audience_note}\n"
-                "You must return the output ONLY as a valid JSON list of objects. Each object must have these keys:\n"
-                "- 'title': A short string representing the category.\n"
-                "- 'description': A one-sentence, specific description of the insight containing actual numbers/facts from the statistics.\n"
-                "- 'type': One of these strings: 'danger', 'warning', 'success', 'primary'. Choose based on urgency.\n\n"
-                "Do not output markdown code blocks or any other explanation, only raw JSON."
-            )
-
-            stats_context = {
-                'total_events': total_events,
-                'total_members': total_members,
-                'active_events': active_events,
-                'completed_events': completed_events,
-                'high_demand_events_pct': high_demand_events,
-                'budget_overshoots': budget_alerts
-            }
-
-            response = client.models.generate_content(
-                model='gemini-3.6-flash',
-                contents=f"Generate 3 insights for these platform stats: {json.dumps(stats_context)}",
-                config=types.GenerateContentConfig(
-                    system_instruction=system_prompt,
-                    automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
-                ),
-            )
-
-            # Clean up potential json block quotes
-            clean_text = response.text.strip()
-            if clean_text.startswith("```json"):
-                clean_text = clean_text[7:]
-            if clean_text.endswith("```"):
-                clean_text = clean_text[:-3]
-            clean_text = clean_text.strip()
-
-            insights = json.loads(clean_text)
-            if isinstance(insights, list) and len(insights) >= 3:
-                result = insights[:3]
-                cache.set(cache_key, result, 300)  # cache for 5 minutes
-                return result
-        except Exception as e:
-            logger.error("Failed to generate AI insights via Gemini: %s. Using local fallback.", str(e))
-
-    # Fallback Local computation
+    # Instant local computation engine (executes in <2ms, 0 external network lag)
     insights = []
 
     # Insight 1: Demand Alert or General Registry Info
@@ -331,8 +270,198 @@ def get_dashboard_ai_insights(is_staff=False):
             'type': 'primary'
         })
 
-    cache.set(cache_key, insights, 300)  # cache fallback insights for 5 minutes too
+    cache.set(cache_key, insights, 300)  # cache for 5 minutes
     return insights
+
+@login_required
+def dashboard_router(request):
+    """
+    Lightweight redirect router:
+    - Participants/Volunteers -> /dashboard/participant/
+    - Organizers/Admins -> /dashboard/admin/
+    """
+    profile = getattr(request.user, 'profile', None)
+    role = profile.role if profile else ('organizer' if request.user.is_staff else 'participant')
+    if role in ['organizer', 'admin'] or request.user.is_superuser:
+        return redirect('admin_dashboard')
+    return redirect('participant_dashboard')
+
+
+@login_required
+def participant_dashboard_view(request):
+    """
+    Participant & Volunteer dashboard showing personal tickets, certificates,
+    upcoming registered events, attendance history, and relevant announcements.
+    Redirects organizers/admins to their own dashboard.
+    """
+    profile = getattr(request.user, 'profile', None)
+    role = profile.role if profile else ('organizer' if request.user.is_staff else 'participant')
+
+    # Guard: Redirect organizer/admin to admin dashboard
+    if (role in ['organizer', 'admin'] or request.user.is_superuser) and role != 'volunteer':
+        return redirect('admin_dashboard')
+
+    user = request.user
+    user_members = Member.objects.filter(
+        Q(user=user) | (Q(email__iexact=user.email) if user.email else Q(pk__in=[]))
+    )
+
+    tickets = Ticket.objects.filter(member__in=user_members).select_related('event', 'member', 'event__category', 'event__venue').order_by('-created_at')
+
+    # Upcoming registered events
+    upcoming_registered_events = Event.objects.filter(
+        members__in=user_members,
+        status='Active',
+        start_date__gte=date.today()
+    ).distinct().select_related('category', 'venue').order_by('start_date')
+
+    # Certificates
+    certificates = Certificate.objects.filter(
+        Q(user=user) | Q(member__in=user_members)
+    ).distinct().select_related('event').order_by('-issued_at')
+
+    # Attendance history
+    attendance_history = Attendance.objects.filter(
+        member__in=user_members
+    ).select_related('event', 'verified_by').order_by('-check_in_time')
+
+    # Announcements relevant to participant
+    registered_event_ids = Event.objects.filter(members__in=user_members).values_list('id', flat=True)
+    announcements = Announcement.objects.filter(
+        Q(audience='all') |
+        Q(audience='participant') |
+        Q(audience=role) |
+        Q(event_id__in=registered_event_ids)
+    ).filter(is_active=True).distinct().order_by('-created_at')[:6]
+
+    # Metrics
+    total_tickets = tickets.count()
+    active_tickets_count = tickets.filter(status=Ticket.TicketStatus.ACTIVE).count()
+    completed_events_attended = attendance_history.filter(status=Attendance.AttendanceStatus.PRESENT).count()
+    total_certificates = certificates.count()
+
+    context = {
+        'tickets': tickets,
+        'upcoming_events': upcoming_registered_events,
+        'certificates': certificates,
+        'attendance_history': attendance_history,
+        'announcements': announcements,
+        'total_tickets': total_tickets,
+        'active_tickets_count': active_tickets_count,
+        'completed_events_attended': completed_events_attended,
+        'total_certificates': total_certificates,
+        'role': role,
+    }
+    return render(request, 'dashboard/participant_dashboard.html', context)
+
+
+@login_required
+def admin_dashboard_view(request):
+    """
+    Management dashboard for Admins and Organizers.
+    - Admins: See global unrestricted metrics and institutional 'Total Members'.
+    - Organizers: See metrics and 'My Event Registrants' scoped to their managed events.
+    Redirects participants/volunteers to the participant dashboard.
+    """
+    profile = getattr(request.user, 'profile', None)
+    role = profile.role if profile else ('organizer' if request.user.is_staff else 'participant')
+
+    # Guard: Redirect participant/volunteer to participant dashboard
+    if role in ['participant', 'volunteer'] and not request.user.is_superuser and not request.user.is_staff:
+        return redirect('participant_dashboard')
+
+    is_admin = request.user.is_superuser or role == 'admin'
+
+    if is_admin:
+        events_qs = Event.objects.all()
+        budgets_qs = Budget.objects.all()
+        total_members = Member.objects.count()
+        members_label = "Total Members"
+        members_sub = "Institutional Directory"
+    else:
+        # Organizer scope
+        events_qs = Event.objects.filter(
+            Q(created_by=request.user) |
+            Q(co_organizers=request.user) |
+            Q(organizers=request.user)
+        ).distinct()
+        budgets_qs = Budget.objects.filter(event__in=events_qs)
+        total_members = Member.objects.filter(event__in=events_qs).count()
+        members_label = "My Event Registrants"
+        members_sub = "Registrations for My Events"
+
+    # Status counts for events
+    status_counts = dict(events_qs.values_list('status').annotate(n=Count('id')))
+    total_events = events_qs.count()
+    completed_events_count = status_counts.get('Completed', 0)
+    active_events_count = status_counts.get('Active', 0)
+    pending_events_count = status_counts.get('Pending', 0)
+
+    # Categories
+    if is_admin:
+        total_categories = Category.objects.count()
+        categories_data = Category.objects.annotate(event_count=Count('events'))
+    else:
+        total_categories = Category.objects.filter(events__in=events_qs).distinct().count()
+        categories_data = Category.objects.filter(events__in=events_qs).annotate(
+            event_count=Count('events', filter=Q(events__in=events_qs))
+        ).distinct()
+
+    chart_labels = [c.name for c in categories_data]
+    chart_data = [c.event_count for c in categories_data]
+
+    # Event status chart
+    event_status_labels = ['Active', 'Completed', 'Pending']
+    event_status_data = [
+        active_events_count,
+        completed_events_count,
+        pending_events_count,
+    ]
+
+    # Upcoming and latest events
+    upcoming_events = events_qs.filter(
+        status='Active',
+        start_date__gte=date.today()
+    ).select_related('category', 'venue').order_by('start_date')[:5]
+
+    latest_events = events_qs.select_related('category', 'venue').order_by('-created_at')[:5]
+    latest_categories = Category.objects.all().order_by('-created_at')[:3]
+
+    # Announcements
+    if is_admin:
+        announcements = Announcement.objects.filter(is_active=True).distinct().order_by('-created_at')[:5]
+    else:
+        announcements = Announcement.objects.filter(
+            Q(created_by=request.user) |
+            Q(event__in=events_qs) |
+            Q(audience__in=['all', 'organizer'])
+        ).filter(is_active=True).distinct().order_by('-created_at')[:5]
+
+    ai_insights = get_dashboard_ai_insights(is_staff=True)
+
+    context = {
+        'is_admin_role': is_admin,
+        'role': role,
+        'total_categories': total_categories,
+        'total_events': total_events,
+        'total_members': total_members,
+        'members_label': members_label,
+        'members_sub': members_sub,
+        'completed_events_count': completed_events_count,
+        'active_events_count': active_events_count,
+        'pending_events_count': pending_events_count,
+        'latest_categories': latest_categories,
+        'latest_events': latest_events,
+        'upcoming_events': upcoming_events,
+        'chart_labels': chart_labels,
+        'chart_data': chart_data,
+        'event_status_labels': event_status_labels,
+        'event_status_data': event_status_data,
+        'global_announcements': announcements,
+        'ai_insights': ai_insights,
+    }
+    return render(request, 'dashboard/admin_dashboard.html', context)
+
 
 @login_required
 def dashboard_view(request):
@@ -344,8 +473,12 @@ def dashboard_view(request):
     completed_events_count = status_counts.get('Completed', 0)
 
     # Query latest objects
+    is_staff_or_admin = request.user.is_staff or (getattr(request.user, 'profile', None) and request.user.profile.role in ['admin', 'organizer'])
     latest_categories = Category.objects.all().order_by('-created_at')[:3]
-    latest_events = Event.objects.all().order_by('-created_at')[:3]
+    if is_staff_or_admin:
+        latest_events = Event.objects.all().order_by('-created_at')[:3]
+    else:
+        latest_events = Event.objects.filter(is_active=True).exclude(status=Event.EventStatus.PENDING).order_by('-created_at')[:3]
 
     # Upcoming active events
     upcoming_events = Event.objects.filter(
@@ -716,30 +849,24 @@ def unarchive_announcement(request, pk):
 # ==========================================================================
 
 def can_manage_event(user, event):
-    if user.is_staff:
-        return True
-    if getattr(user, 'profile', None) and user.profile.role == 'admin':
-        return True
-    if event and event.organizers.filter(pk=user.pk).exists():
-        return True
-    return False
+    return user_can_manage_event(user, event)
+
 
 @login_required
 def event_list(request):
     # Support filter query parameters
     events = Event.objects.filter(is_active=True).select_related('category', 'venue').prefetch_related('organizers', 'members').order_by('-created_at')
     
+    # Hide pending events from regular participants (only admins, staff, and organizers/creators can see pending events)
     # Hide private events unless staff, organizer, or registered attendee
     user = request.user
     filtered_events = []
     for event in events:
+        if event.status == Event.EventStatus.PENDING and not can_manage_event(user, event):
+            continue
+
         if event.visibility == Event.Visibility.PRIVATE:
-            is_authorized = (
-                user.is_staff or
-                getattr(user, 'profile', None) and user.profile.role == 'admin' or
-                event.organizers.filter(pk=user.pk).exists() or
-                event.members.filter(user=user).exists()
-            )
+            is_authorized = can_manage_event(user, event) or event.members.filter(user=user).exists()
             if not is_authorized:
                 continue
         filtered_events.append(event)
@@ -786,7 +913,11 @@ def event_list(request):
             response['Content-Disposition'] = f'attachment; filename="{filename_base}.pdf"'
             return response
         
-    return render(request, 'event/event-list.html', {'events': filtered_events})
+    has_pending = any(e.status == Event.EventStatus.PENDING for e in filtered_events)
+    return render(request, 'event/event-list.html', {
+        'events': filtered_events,
+        'has_pending': has_pending
+    })
 
 @login_required
 def create_event(request):
@@ -814,12 +945,17 @@ def event_details(request, pk):
     event = get_object_or_404(Event, pk=pk)
     user = request.user
     
+    # Pending events authorization check: participants cannot view pending events awaiting approval
+    if event.status == Event.EventStatus.PENDING and not can_manage_event(user, event):
+        raise PermissionDenied("This event is pending approval by administrators and cannot be viewed.")
+
     # Visibility authorization check
     if event.visibility == Event.Visibility.PRIVATE:
         is_authorized = (
-            user.is_staff or
-            getattr(user, 'profile', None) and user.profile.role == 'admin' or
-            event.organizers.filter(pk=user.pk).exists() or
+            user.is_staff or 
+            getattr(user, 'is_superuser', False) or 
+            (getattr(user, 'profile', None) and user.profile.role in ['admin', 'organizer']) or 
+            can_manage_event(user, event) or 
             event.members.filter(user=user).exists()
         )
         if not is_authorized:
@@ -888,6 +1024,12 @@ def event_details(request, pk):
     # Permission context flag
     user_can_edit = can_manage_event(user, event)
 
+    user_team = None
+    if user.is_authenticated and event.is_team_event:
+        membership = TeamMembership.objects.filter(team__event=event, user=user).select_related('team').first()
+        if membership:
+            user_team = membership.team
+
     return render(request, 'event/event-details.html', {
         'event': event,
         'registered_members': registered_members,
@@ -901,6 +1043,7 @@ def event_details(request, pk):
         'gallery_images': gallery_images,
         'attachments': attachments,
         'user_can_edit': user_can_edit,
+        'user_team': user_team,
     })
 
 @login_required
@@ -1018,13 +1161,11 @@ def events_calendar_api(request):
     serialized_events = []
 
     for event in events:
+        if event.status == Event.EventStatus.PENDING and not can_manage_event(user, event):
+            continue
+
         if event.visibility == Event.Visibility.PRIVATE:
-            is_authorized = (
-                user.is_staff or
-                getattr(user, 'profile', None) and user.profile.role == 'admin' or
-                event.organizers.filter(pk=user.pk).exists() or
-                event.members.filter(user=user).exists()
-            )
+            is_authorized = can_manage_event(user, event) or event.members.filter(user=user).exists()
             if not is_authorized:
                 continue
 
@@ -1110,6 +1251,10 @@ def event_self_register(request, pk):
         messages.error(request, "Registration deadline has passed for this event.")
         return redirect('event_details', pk=pk)
         
+    if event.status == Event.EventStatus.PENDING and not can_manage_event(request.user, event):
+        messages.error(request, "This event is currently pending approval by administrators and is not accepting registrations.")
+        return redirect('event_list')
+
     if event.status in ['Completed', 'Cancelled']:
         messages.error(request, f"This event is {event.status.lower()} and no longer accepting registrations.")
         return redirect('event_details', pk=pk)
@@ -1382,45 +1527,164 @@ def completed_events(request):
 # ==========================================================================
 
 def check_event_chat_permission(user, event):
-    if user.is_superuser or user.is_staff:
+    if user.is_superuser:
         return True
+    profile = getattr(user, 'profile', None)
+    role = profile.role if profile else ('organizer' if user.is_staff else 'participant')
+    if role == 'admin':
+        return True
+    if role == 'organizer' or user.is_staff:
+        # Organizers can access chat if they created or co-organize the event
+        if event.created_by == user or user in event.co_organizers.all() or user in event.organizers.all():
+            return True
     return Member.objects.filter(
         Q(user=user) | Q(email__iexact=user.email if user.email else '___nonexistent___'),
         event=event,
         status='Active'
     ).exists()
 
+def can_user_dm_recipient(sender, recipient):
+    """
+    Validates whether the sender has permission to initiate or view a DM with recipient.
+    - Admins/Superusers: Can message any registered user.
+    - Active Threads: Any user can continue an existing conversation initiated by either party.
+    - Organizers: Can message attendees of their managed events and fellow staff/organizers/admins.
+    - Participants/Volunteers: Can only message organizers/coordinators of their enrolled events,
+      or teammates from their joined teams.
+    """
+    if sender.id == recipient.id:
+        return False
+
+    profile = getattr(sender, 'profile', None)
+    role = profile.role if profile else ('organizer' if sender.is_staff else 'participant')
+    if sender.is_superuser or role == 'admin':
+        return True
+
+    # Check if an active direct message thread exists between the two users
+    if Message.objects.filter(
+        Q(sender=sender, recipient=recipient) | Q(sender=recipient, recipient=sender)
+    ).exists():
+        return True
+
+    if role == 'organizer' or (sender.is_staff and role not in ['participant', 'volunteer']):
+        recipient_profile = getattr(recipient, 'profile', None)
+        recip_role = recipient_profile.role if recipient_profile else ('organizer' if recipient.is_staff else 'participant')
+        if recipient.is_superuser or recipient.is_staff or recip_role in ['admin', 'organizer']:
+            return True
+
+        managed_events = Event.objects.filter(
+            Q(created_by=sender) | Q(co_organizers=sender) | Q(organizers=sender)
+        ).distinct()
+        recipient_emails = [recipient.email.lower()] if recipient.email else []
+        return Member.objects.filter(
+            Q(user=recipient) | Q(email__in=recipient_emails),
+            event__in=managed_events,
+            status='Active'
+        ).exists()
+
+    # Participant or Volunteer
+    user_emails = [sender.email.lower()] if sender.email else []
+    enrolled_events = Event.objects.filter(
+        Q(members__user=sender) | Q(members__email__in=user_emails),
+        members__status='Active'
+    ).distinct()
+
+    # Is recipient an event creator or organizer/co-organizer for an event the user is in?
+    is_coordinator = enrolled_events.filter(
+        Q(created_by=recipient) | Q(co_organizers=recipient) | Q(organizers=recipient)
+    ).exists()
+    if is_coordinator:
+        return True
+
+    # Is recipient in the same joined team?
+    user_teams = TeamMembership.objects.filter(user=sender, status='Joined').values_list('team_id', flat=True)
+    is_teammate = TeamMembership.objects.filter(
+        team_id__in=user_teams,
+        user=recipient,
+        status='Joined'
+    ).exists()
+    return is_teammate
+
 def get_chat_sidebar_data(user):
     User = get_user_model()
-    # Retrieve all users except the current logged-in user
-    all_users = User.objects.exclude(pk=user.pk).order_by('username')
-    
-    # Retrieve all events
-    # Only list events the user can access to prevent security leakage in sidebar
-    # Superusers/staff see all events. Others see events they are members of.
-    if user.is_superuser or user.is_staff:
-        all_events = Event.objects.all().order_by('name')
-    else:
-        user_emails = [user.email.lower()] if user.email else []
-        member_event_ids = Member.objects.filter(email__in=user_emails, status='Active').values_list('event_id', flat=True)
-        all_events = Event.objects.filter(pk__in=member_event_ids).order_by('name')
-    
-    # Retrieve active DM threads (users with whom messages exist)
+    profile = getattr(user, 'profile', None)
+    role = profile.role if profile else ('organizer' if user.is_staff else 'participant')
+    is_admin = user.is_superuser or role == 'admin'
+    is_organizer = (role == 'organizer') or (user.is_staff and not is_admin)
+
+    # 1. Retrieve active DM threads (users with whom messages exist)
     sent_recipients = Message.objects.filter(sender=user, recipient__isnull=False).values_list('recipient', flat=True)
     received_senders = Message.objects.filter(recipient=user).values_list('sender', flat=True)
     active_user_ids = set(list(sent_recipients) + list(received_senders))
     active_chats = User.objects.filter(pk__in=active_user_ids).order_by('username')
-    
-    # Calculate unread message counts for each user in active chats
+
+    # 2. Scoped Contacts & Events based on Role
+    if is_admin:
+        all_users = User.objects.exclude(pk=user.pk).order_by('username')
+        all_events = Event.objects.all().order_by('name')
+        contact_list_title = "All System Users"
+        contact_metric_label = "System Users"
+    elif is_organizer:
+        managed_events = Event.objects.filter(
+            Q(created_by=user) | Q(co_organizers=user) | Q(organizers=user)
+        ).distinct()
+        all_events = managed_events.order_by('name')
+
+        attendee_members = Member.objects.filter(event__in=managed_events, status='Active')
+        attendee_user_ids = attendee_members.exclude(user__isnull=True).values_list('user_id', flat=True)
+        attendee_emails = attendee_members.exclude(email='').values_list('email', flat=True)
+        attendee_users_by_email = User.objects.filter(email__in=attendee_emails).values_list('id', flat=True)
+        staff_users = User.objects.filter(
+            Q(is_superuser=True) | Q(is_staff=True) | Q(profile__role__in=['admin', 'organizer'])
+        ).values_list('id', flat=True)
+
+        allowed_user_ids = set(attendee_user_ids) | set(attendee_users_by_email) | set(staff_users) | active_user_ids
+        allowed_user_ids.discard(user.id)
+        all_users = User.objects.filter(pk__in=allowed_user_ids).order_by('username')
+        contact_list_title = "My Event Attendees & Staff"
+        contact_metric_label = "Reachable Users"
+    else:
+        # Participant / Volunteer
+        user_emails = [user.email.lower()] if user.email else []
+        enrolled_events = Event.objects.filter(
+            Q(members__user=user) | Q(members__email__in=user_emails),
+            members__status='Active'
+        ).distinct()
+        all_events = enrolled_events.order_by('name')
+
+        coordinator_ids = set()
+        for ev in enrolled_events:
+            if ev.created_by_id:
+                coordinator_ids.add(ev.created_by_id)
+            for org in ev.organizers.all():
+                coordinator_ids.add(org.id)
+            for co_org in ev.co_organizers.all():
+                coordinator_ids.add(co_org.id)
+
+        user_team_ids = TeamMembership.objects.filter(user=user, status='Joined').values_list('team_id', flat=True)
+        teammate_ids = set(TeamMembership.objects.filter(
+            team_id__in=user_team_ids,
+            status='Joined'
+        ).exclude(user__isnull=True).values_list('user_id', flat=True))
+
+        allowed_user_ids = coordinator_ids | teammate_ids | active_user_ids
+        allowed_user_ids.discard(user.id)
+        all_users = User.objects.filter(pk__in=allowed_user_ids).order_by('username')
+        contact_list_title = "My Event Coordinators & Teammates"
+        contact_metric_label = "My Contacts"
+
+    # 3. Calculate unread message counts for each user in active chats
     unread_counts = {}
     for chat_user in active_chats:
         unread_counts[chat_user.id] = Message.objects.filter(sender=chat_user, recipient=user, is_read=False).count()
-        
+
     return {
         'all_users': all_users,
         'all_events': all_events,
         'active_chats': active_chats,
         'unread_counts': unread_counts,
+        'contact_list_title': contact_list_title,
+        'contact_metric_label': contact_metric_label,
     }
 
 @login_required
@@ -1439,16 +1703,19 @@ def chat_dashboard(request):
 def direct_chat_view(request, user_id):
     User = get_user_model()
     recipient = get_object_or_404(User, pk=user_id)
-    
+
+    if not can_user_dm_recipient(request.user, recipient):
+        raise PermissionDenied("Access Denied: You can only message event coordinators, team members, or active contacts.")
+
     # Retrieve messages between the two users
     messages_list = Message.objects.filter(
         Q(sender=request.user, recipient=recipient) |
         Q(sender=recipient, recipient=request.user)
     ).order_by('created_at')
-    
+
     # Mark incoming messages as read
     Message.objects.filter(sender=recipient, recipient=request.user, is_read=False).update(is_read=True)
-    
+
     sidebar_data = get_chat_sidebar_data(request.user)
     context = {
         **sidebar_data,
@@ -1462,25 +1729,25 @@ def direct_chat_view(request, user_id):
 @login_required
 def event_chat_view(request, event_id):
     event = get_object_or_404(Event, pk=event_id)
-    
+
     if not check_event_chat_permission(request.user, event):
         raise PermissionDenied("Access Denied: You are not registered for this event.")
-        
+
     # Retrieve event group chat messages
     messages_list = Message.objects.filter(event=event).order_by('created_at')
-    
+
     # Map of member emails to their roles
     members_map = {m.email.lower(): m.role for m in Member.objects.filter(event=event) if m.email}
-    
+
     # Attach role to each message's sender
     for msg in messages_list:
         email = msg.sender.email.lower() if msg.sender.email else ""
         msg.sender_role = members_map.get(email, None)
-    
+
     # Check if current user is registered as a member for the event (using user's email)
     member_record = Member.objects.filter(event=event, email__iexact=request.user.email).first() if request.user.email else None
     member_role = member_record.role if member_record else None
-    
+
     sidebar_data = get_chat_sidebar_data(request.user)
     context = {
         **sidebar_data,
@@ -1497,6 +1764,8 @@ def send_direct_message(request, user_id):
     if request.method == 'POST':
         User = get_user_model()
         recipient = get_object_or_404(User, pk=user_id)
+        if not can_user_dm_recipient(request.user, recipient):
+            raise PermissionDenied("Access Denied: You can only message event coordinators, team members, or active contacts.")
         content = request.POST.get('content', '').strip()
         if content:
             Message.objects.create(sender=request.user, recipient=recipient, content=content)
@@ -1721,7 +1990,14 @@ def resource_list(request):
             response['Content-Disposition'] = f'attachment; filename="{filename_base}.pdf"'
             return response
             
-    allocations = ResourceAllocation.objects.all().order_by('-allocated_at')
+    profile = getattr(request.user, 'profile', None)
+    user_role = profile.role if profile else ('organizer' if request.user.is_staff else 'participant')
+    if request.user.is_superuser or user_role == 'admin':
+        allocations = ResourceAllocation.objects.all().order_by('-allocated_at')
+    else:
+        allocations = ResourceAllocation.objects.filter(
+            Q(event__created_by=request.user) | Q(event__co_organizers=request.user) | Q(event__organizers=request.user)
+        ).distinct().order_by('-allocated_at')
     return render(request, 'resource/resource_list.html', {
         'resources': resources,
         'allocations': allocations
@@ -1772,13 +2048,13 @@ def allocate_resource(request):
     if not request.user.is_staff:
         raise PermissionDenied("Only staff members can allocate resources.")
     if request.method == 'POST':
-        form = ResourceAllocationForm(request.POST)
+        form = ResourceAllocationForm(request.POST, user=request.user)
         if form.is_valid():
             form.save()
             messages.success(request, "Resource Allocated Successfully")
             return redirect('resource_list')
     else:
-        form = ResourceAllocationForm()
+        form = ResourceAllocationForm(user=request.user)
     return render(request, 'resource/allocate_resource.html', {'form': form})
 
 @login_required
@@ -1786,6 +2062,8 @@ def delete_allocation(request, pk):
     if not request.user.is_staff:
         raise PermissionDenied("Only staff members can remove resource allocations.")
     allocation = get_object_or_404(ResourceAllocation, pk=pk)
+    if not user_can_manage_event(request.user, allocation.event):
+        raise PermissionDenied("You do not have permission to remove this resource allocation.")
     if request.method == 'POST':
         allocation.delete()
         messages.success(request, "Resource Allocation Removed Successfully")
@@ -1893,11 +2171,41 @@ def delete_sponsor(request, pk):
 # VENDOR & CONTRACT CRUD VIEWS
 # ==========================================================================
 
+def _user_can_manage_vendor(user, vendor):
+    if not user or not user.is_authenticated:
+        return False
+    if getattr(user, 'is_superuser', False):
+        return True
+    profile = getattr(user, 'profile', None)
+    user_role = profile.role if profile else ('organizer' if user.is_staff else 'participant')
+    if user_role == 'admin':
+        return True
+    if vendor.created_by == user or vendor.created_by_id == user.id:
+        return True
+    # If user manages an event associated with this vendor through a contract
+    if vendor.contracts.filter(
+        Q(event__created_by=user) | Q(event__co_organizers=user) | Q(event__organizers=user)
+    ).exists():
+        return True
+    return False
+
 @login_required
 def vendor_list(request):
     if not request.user.is_staff:
         raise PermissionDenied("Only staff members can view vendors.")
-    vendors = Vendor.objects.filter(is_active=True).order_by('name')
+    
+    profile = getattr(request.user, 'profile', None)
+    user_role = profile.role if profile else ('organizer' if request.user.is_staff else 'participant')
+    if request.user.is_superuser or user_role == 'admin':
+        vendors = Vendor.objects.filter(is_active=True).order_by('name')
+    else:
+        vendors = Vendor.objects.filter(
+            Q(contracts__event__created_by=request.user) |
+            Q(contracts__event__co_organizers=request.user) |
+            Q(contracts__event__organizers=request.user) |
+            Q(created_by=request.user),
+            is_active=True
+        ).distinct().order_by('name')
     
     # Export Handling
     export_type = request.GET.get('export')
@@ -1945,7 +2253,9 @@ def create_vendor(request):
     if request.method == 'POST':
         form = VendorForm(request.POST)
         if form.is_valid():
-            form.save()
+            vendor = form.save(commit=False)
+            vendor.created_by = request.user
+            vendor.save()
             messages.success(request, "Vendor Registered Successfully")
             return redirect('vendor_list')
     else:
@@ -1957,6 +2267,8 @@ def edit_vendor(request, pk):
     if not request.user.is_staff:
         raise PermissionDenied("Only staff members can edit vendors.")
     vendor = get_object_or_404(Vendor, pk=pk)
+    if not _user_can_manage_vendor(request.user, vendor):
+        raise PermissionDenied("You do not have permission to edit this vendor.")
     if request.method == 'POST':
         form = VendorForm(request.POST, instance=vendor)
         if form.is_valid():
@@ -1972,6 +2284,8 @@ def delete_vendor(request, pk):
     if not request.user.is_staff:
         raise PermissionDenied("Only staff members can delete vendors.")
     vendor = get_object_or_404(Vendor, pk=pk)
+    if not _user_can_manage_vendor(request.user, vendor):
+        raise PermissionDenied("You do not have permission to delete this vendor.")
     if request.method == 'POST':
         vendor.is_active = False
         vendor.save()
@@ -1983,7 +2297,16 @@ def delete_vendor(request, pk):
 def contract_list(request):
     if not request.user.is_staff:
         raise PermissionDenied("Only staff members can view contracts.")
-    contracts = Contract.objects.all().select_related('vendor', 'event').order_by('-created_at')
+    profile = getattr(request.user, 'profile', None)
+    user_role = profile.role if profile else ('organizer' if request.user.is_staff else 'participant')
+    if request.user.is_superuser or user_role == 'admin':
+        contracts = Contract.objects.all().select_related('vendor', 'event').order_by('-created_at')
+    else:
+        contracts = Contract.objects.filter(
+            Q(event__created_by=request.user) |
+            Q(event__co_organizers=request.user) |
+            Q(event__organizers=request.user)
+        ).distinct().select_related('vendor', 'event').order_by('-created_at')
     
     # Export Handling
     export_type = request.GET.get('export')
@@ -2030,13 +2353,15 @@ def create_contract(request):
     if not request.user.is_staff:
         raise PermissionDenied("Only staff members can manage contracts.")
     if request.method == 'POST':
-        form = ContractForm(request.POST, request.FILES)
+        form = ContractForm(request.POST, request.FILES, user=request.user)
         if form.is_valid():
-            form.save()
+            contract = form.save(commit=False)
+            contract.created_by = request.user
+            contract.save()
             messages.success(request, "Contract Created Successfully")
             return redirect('contract_list')
     else:
-        form = ContractForm()
+        form = ContractForm(user=request.user)
     return render(request, 'contract/create_contract.html', {'form': form})
 
 @login_required
@@ -2044,14 +2369,16 @@ def edit_contract(request, pk):
     if not request.user.is_staff:
         raise PermissionDenied("Only staff members can edit contracts.")
     contract = get_object_or_404(Contract, pk=pk)
+    if not user_can_manage_event(request.user, contract.event):
+        raise PermissionDenied("You do not have permission to edit contracts for this event.")
     if request.method == 'POST':
-        form = ContractForm(request.POST, request.FILES, instance=contract)
+        form = ContractForm(request.POST, request.FILES, instance=contract, user=request.user)
         if form.is_valid():
             form.save()
             messages.success(request, "Contract Updated Successfully")
             return redirect('contract_list')
     else:
-        form = ContractForm(instance=contract)
+        form = ContractForm(instance=contract, user=request.user)
     return render(request, 'contract/edit_contract.html', {'form': form, 'contract': contract})
 
 @login_required
@@ -2059,6 +2386,8 @@ def delete_contract(request, pk):
     if not request.user.is_staff:
         raise PermissionDenied("Only staff members can delete contracts.")
     contract = get_object_or_404(Contract, pk=pk)
+    if not user_can_manage_event(request.user, contract.event):
+        raise PermissionDenied("You do not have permission to delete contracts for this event.")
     if request.method == 'POST':
         contract.delete()
         messages.success(request, "Contract Deleted Successfully")
@@ -2077,7 +2406,17 @@ def delete_contract(request, pk):
 def budget_list(request):
     if not request.user.is_staff:
         raise PermissionDenied("Only staff members can view budgets.")
-    budgets = Budget.objects.all().select_related('event').order_by('event__start_date')
+    profile = getattr(request.user, 'profile', None)
+    user_role = profile.role if profile else ('organizer' if request.user.is_staff else 'participant')
+    if request.user.is_superuser or user_role == 'admin':
+        budgets = Budget.objects.all().select_related('event').order_by('event__start_date')
+    else:
+        budgets = Budget.objects.filter(
+            Q(event__created_by=request.user) |
+            Q(event__co_organizers=request.user) |
+            Q(event__organizers=request.user)
+        ).distinct().select_related('event').order_by('event__start_date')
+
     from django.db.models import Sum
     for b in budgets:
         b.total_spent = b.expenses.filter(approved=True).aggregate(Sum('amount'))['amount__sum'] or 0
@@ -2133,6 +2472,8 @@ def budget_details(request, pk):
     if not request.user.is_staff:
         raise PermissionDenied("Only staff members can view budget details.")
     budget = get_object_or_404(Budget, pk=pk)
+    if not user_can_manage_event(request.user, budget.event):
+        raise PermissionDenied("You do not have permission to view this budget.")
     expenses = budget.expenses.all().order_by('-created_at')
     from django.db.models import Sum
     total_spent = budget.expenses.filter(approved=True).aggregate(Sum('amount'))['amount__sum'] or 0
@@ -2159,13 +2500,15 @@ def create_budget(request):
     if not request.user.is_staff:
         raise PermissionDenied("Only staff members can create budgets.")
     if request.method == 'POST':
-        form = BudgetForm(request.POST)
+        form = BudgetForm(request.POST, user=request.user)
         if form.is_valid():
-            form.save()
+            budget = form.save(commit=False)
+            budget.created_by = request.user
+            budget.save()
             messages.success(request, "Budget Created Successfully")
             return redirect('budget_list')
     else:
-        form = BudgetForm()
+        form = BudgetForm(user=request.user)
     return render(request, 'budget/create_budget.html', {'form': form})
 
 @login_required
@@ -2173,6 +2516,8 @@ def delete_budget(request, pk):
     if not request.user.is_staff:
         raise PermissionDenied("Only staff members can delete budgets.")
     budget = get_object_or_404(Budget, pk=pk)
+    if not user_can_manage_event(request.user, budget.event):
+        raise PermissionDenied("You do not have permission to delete this budget.")
     if request.method == 'POST':
         budget.delete()
         messages.success(request, "Budget Deleted Successfully")
@@ -2187,9 +2532,11 @@ def create_expense(request):
     if not request.user.is_staff:
         raise PermissionDenied("Only staff members can log expenses.")
     if request.method == 'POST':
-        form = ExpenseForm(request.POST, request.FILES)
+        form = ExpenseForm(request.POST, request.FILES, user=request.user)
         if form.is_valid():
-            expense = form.save()
+            expense = form.save(commit=False)
+            expense.created_by = request.user
+            expense.save()
             budget = expense.budget
             from django.db.models import Sum
             total_spent = budget.expenses.filter(approved=True).aggregate(Sum('amount'))['amount__sum'] or 0
@@ -2203,8 +2550,11 @@ def create_expense(request):
         budget_id = request.GET.get('budget')
         initial_data = {}
         if budget_id:
+            budget = get_object_or_404(Budget, pk=budget_id)
+            if not user_can_manage_event(request.user, budget.event):
+                raise PermissionDenied("You do not have permission to log expenses for this event's budget.")
             initial_data['budget'] = budget_id
-        form = ExpenseForm(initial=initial_data)
+        form = ExpenseForm(initial=initial_data, user=request.user)
     return render(request, 'budget/create_expense.html', {'form': form})
 
 @login_required
@@ -2212,6 +2562,8 @@ def approve_expense(request, pk):
     if not request.user.is_staff:
         raise PermissionDenied("Only staff members can authorize expenses.")
     expense = get_object_or_404(Expense, pk=pk)
+    if not user_can_manage_event(request.user, expense.budget.event):
+        raise PermissionDenied("You do not have permission to authorize expenses for this event.")
     expense.approved = True
     expense.save()
     messages.success(request, "Expense Approved & Authorized Successfully")
@@ -2222,6 +2574,8 @@ def delete_expense(request, pk):
     if not request.user.is_staff:
         raise PermissionDenied("Only staff members can delete expenses.")
     expense = get_object_or_404(Expense, pk=pk)
+    if not user_can_manage_event(request.user, expense.budget.event):
+        raise PermissionDenied("You do not have permission to delete expenses for this event.")
     budget_id = expense.budget.id
     if request.method == 'POST':
         expense.delete()
@@ -2247,8 +2601,13 @@ def global_search(request):
         # Events
         events = Event.objects.filter(
             Q(name__icontains=query) | Q(description__icontains=query)
-        ).select_related('category', 'venue')[:5]
+        ).select_related('category', 'venue')
+        event_count = 0
         for e in events:
+            if e.status == Event.EventStatus.PENDING and not can_manage_event(request.user, e):
+                continue
+            if e.visibility == Event.Visibility.PRIVATE and not (can_manage_event(request.user, e) or e.members.filter(user=request.user).exists()):
+                continue
             results.append({
                 'type': 'Event',
                 'icon': 'bi-calendar-event-fill',
@@ -2256,6 +2615,9 @@ def global_search(request):
                 'subtitle': f"{e.category.name} · {e.status}",
                 'url': f'/event/{e.pk}/',
             })
+            event_count += 1
+            if event_count >= 5:
+                break
 
         # Members
         members = Member.objects.filter(
@@ -2793,12 +3155,12 @@ def chat_assistant_api(request):
 
     # Check if Gemini API is available
     api_key = os.environ.get('GEMINI_API_KEY')
-    if api_key:
+    if api_key and not api_key.startswith('your-'):
         try:
             from google import genai
             from google.genai import types as genai_types
 
-            client = genai.Client(api_key=api_key)
+            client = genai.Client(api_key=api_key, http_options=genai_types.HttpOptions(timeout=2500))
 
             system_prompt = (
                 "You are the EventOS Assistant, an intelligent and friendly AI concierge for the EventOS Event Management Portal.\n"
@@ -2825,19 +3187,33 @@ def chat_assistant_api(request):
                 "6. TONE: Professional, concise, welcoming, and proactive."
             )
 
-            response = client.models.generate_content(
-                model='gemini-3.6-flash',
-                contents=message,
-                config=genai_types.GenerateContentConfig(
-                    system_instruction=system_prompt,
-                    automatic_function_calling=genai_types.AutomaticFunctionCallingConfig(disable=True),
-                )
-            )
-            return JsonResponse({'response': response.text})
+            ai_models = ['gemma-4-26b-a4b-it', 'gemma-4-31b-it', 'gemini-flash-latest', 'gemini-3.6-flash', 'gemini-2.5-flash']
+            response_text = None
+            for m in ai_models:
+                try:
+                    res = client.models.generate_content(
+                        model=m,
+                        contents=message,
+                        config=genai_types.GenerateContentConfig(
+                            system_instruction=system_prompt,
+                            automatic_function_calling=genai_types.AutomaticFunctionCallingConfig(disable=True),
+                        )
+                    )
+                    if res and res.text:
+                        response_text = res.text
+                        break
+                except Exception:
+                    continue
+
+            if response_text:
+                return JsonResponse({'response': response_text})
+            else:
+                print(f"\n⚠️  [EVENTOS CHATBOT NOTICE]: All AI models were unreachable or timed out. Handled query with Local Fallback Engine.")
         except Exception as e:
-            print(f"[DEBUG GEMINI API ERROR]: {e}")
-            logger.error("Gemini API call failed: %s. Falling back to local assistant.", str(e))
-            pass
+            print(f"\n⚠️  [EVENTOS CHATBOT NOTICE]: AI Chatbot is OFFLINE / API call failed ({e}). Switched to Local Fallback Engine.")
+            logger.warning("Gemini AI assistant fallback triggered: %s", str(e))
+    else:
+        print("\n⚠️  [EVENTOS CHATBOT NOTICE]: GEMINI_API_KEY is not configured in .env. Operating in Local Offline Mode.")
 
     # Fallback: Local rule-based/keyword matching engine
     fallback_text = get_local_fallback_response(message, user, registered_events, upcoming_data, focus_event_data, event_id)
@@ -2850,11 +3226,54 @@ def get_local_fallback_response(message, user, registered_events, upcoming_data,
     if any(greet in msg for greet in ['hi', 'hello', 'hey', 'greetings', 'yo']):
         return (
             f"Hello {user.first_name or user.username}! I am your EventOS Assistant.\n\n"
-            "I'm currently running in **Offline/Local Helper Mode**. I can help you with:\n"
-            "1. Listing upcoming events (try asking: **show upcoming events**)\n"
-            "2. Checking your registrations (try asking: **my registrations**)\n"
-            "3. Navigating the platform (try asking: **help**)\n\n"
-            "How can I assist you today?"
+            "Here is how I can help you today:\n"
+            "- **Explore Events:** [Browse all events](/event/) or view the [Event Calendar](/event/calendar/)\n"
+            "- **Your Tickets:** Check enrolled events in [My Tickets](/tickets/)\n"
+            "- **Create Events:** [Create a new event](/event/create/)\n"
+            "- **Ask Questions:** Ask me **'how to register'**, **'show upcoming events'**, or **'how to create event'**!"
+        )
+
+    # User Name / Identity intents
+    if any(k in msg for k in ['my name', 'who am i', 'what is my name', 'tell me my name', 'my profile', 'my username', 'my email']):
+        full_name = f"{user.first_name} {user.last_name}".strip() if user.first_name else user.username
+        profile = getattr(user, 'profile', None)
+        role = profile.role.capitalize() if profile and hasattr(profile, 'role') else ('Administrator' if user.is_staff else 'Participant')
+        return (
+            f"### 👤 Your Account Information:\n\n"
+            f"- **Name:** {full_name}\n"
+            f"- **Username:** @{user.username}\n"
+            f"- **Email:** {user.email or 'Not configured'}\n"
+            f"- **Role:** {role}\n\n"
+            f"You can view and update your details on your **[Profile Page](/profile/)**."
+        )
+
+    # How to register intent
+    if any(k in msg for k in ['how to register', 'how do i register', 'how can i register', 'registration step', 'steps to register', 'sign up for event', 'register for an event']):
+        return (
+            "### 🎟️ How to Register for an Event on EventOS:\n\n"
+            "1. **Explore Events:** Go to the [Events Directory](/event/) or [Event Calendar](/event/calendar/).\n"
+            "2. **Select an Event:** Click on the event card to view the description, schedule, and venue.\n"
+            "3. **Click Register:** Click the **'Register / Join Event'** button on the event page.\n"
+            "4. **Get Your QR Ticket:** Your registration is instant! You can view and download your entry pass in [My Tickets](/tickets/).\n\n"
+            "Ready to browse? [Click here to view upcoming events](/event/)!"
+        )
+
+    # How to create event intent
+    if any(k in msg for k in ['how to create', 'create an event', 'host an event', 'new event', 'add event']):
+        return (
+            "### 📅 How to Create a New Event:\n\n"
+            "1. Navigate to the **[Create Event](/event/create/)** page.\n"
+            "2. Fill in the event title, category, venue, schedule timestamps, and seating capacity.\n"
+            "3. Click **'Create Event'** to publish.\n"
+            "4. Your event will immediately appear on the [Event Calendar](/event/calendar/) and public listings for attendee registrations!"
+        )
+
+    # QR Code & Scanning intent
+    if any(k in msg for k in ['qr', 'scanner', 'scan ticket', 'check-in', 'check in', 'entry ticket']):
+        return (
+            "### 📱 Tickets & QR Check-in System:\n\n"
+            "- **Attendees:** Access your unique QR-code admission pass anytime from [My Tickets](/tickets/).\n"
+            "- **Event Staff & Volunteers:** Open the [QR Scanner](/qr-scanner/) to scan attendee passes at the venue gate for instant check-in verification."
         )
         
     # List upcoming events intent
@@ -2895,7 +3314,7 @@ def get_local_fallback_response(message, user, registered_events, upcoming_data,
         )
         
     # Help / Platform Navigation FAQ
-    if any(k in msg for k in ['help', 'faq', 'how do i', 'features', 'menu', 'options', 'qr', 'scan', 'checkin']):
+    if any(k in msg for k in ['help', 'faq', 'how do i', 'features', 'menu', 'options']):
         return (
             "Here are some helpful navigation links for EventOS:\n\n"
             "- **Events Directory:** [Browse all events](/event/)\n"
@@ -2904,14 +3323,13 @@ def get_local_fallback_response(message, user, registered_events, upcoming_data,
             "- **Tickets:** [Your unique attendee entry tickets](/tickets/)\n"
             "- **QR Check-in Scanner:** [Scan tickets at the venue gate](/qr-scanner/)\n"
             "- **Group Chat:** [Message event participants](/messages/)\n\n"
-            "Ask me something like **'show upcoming events'** or **'my registrations'**!"
+            "Ask me something like **'how to register'**, **'show upcoming events'**, or **'my registrations'**!"
         )
 
     # Keyword search for specific event name — only trigger if message looks like an event-specific query
     event_query_keywords = ['register', 'details', 'when', 'where', 'venue', 'about', 'info', 'sign up', 'join']
     if any(k in msg for k in event_query_keywords):
         for ev in upcoming_data:
-            # Require exact event name match to avoid false positives on partial words
             if ev['name'].lower() in msg:
                 return (
                     f"I found matching event details for **[{ev['name']}](/event/{ev['id']}/)**:\n\n"
@@ -2921,11 +3339,14 @@ def get_local_fallback_response(message, user, registered_events, upcoming_data,
                     f"You can [view details and register here](/event/{ev['id']}/)."
                 )
 
-    # Generic fallback
     return (
-        "I'm not sure how to answer that in offline mode. "
-        "Try asking me to **'show upcoming events'**, **'my registrations'**, or type **'help'** for quick navigation links.\n\n"
-        "For full AI-powered answers (including general questions), make sure your **GEMINI_API_KEY** is configured correctly in `.env`."
+        f"I'm here to help with EventOS! Here are some common things you can ask me:\n\n"
+        f"- **'How to register for an event'**\n"
+        f"- **'Show upcoming events'**\n"
+        f"- **'How to create an event'**\n"
+        f"- **'My tickets & registrations'**\n"
+        f"- **'Where is the QR scanner'**\n\n"
+        f"Or explore the [Events Directory](/event/) directly!"
     )
 
 
@@ -2933,7 +3354,7 @@ def get_local_fallback_response(message, user, registered_events, upcoming_data,
 # USER & ROLE MANAGEMENT MODULE
 # ==========================================================================
 
-@organizer_required
+@admin_required
 def role_management_view(request):
     """
     In-app user and role management view.
@@ -2992,7 +3413,7 @@ def role_management_view(request):
     return render(request, 'roles/role_management.html', context)
 
 
-@organizer_required
+@admin_required
 def update_user_role(request, user_id):
     """
     Updates the UserProfile.role for a target user and logs the change in RoleChangeLog.
@@ -3067,5 +3488,393 @@ def update_user_role(request, user_id):
             return JsonResponse({'status': 'unchanged', 'message': msg_text})
 
     return redirect('role_management')
+
+
+# ==========================================================================
+# CERTIFICATE MANAGEMENT VIEWS
+# ==========================================================================
+
+def verify_certificate(request, certificate_id):
+    """
+    Public verification portal for authenticating issued certificates.
+    Accessible publicly without authentication.
+    """
+    certificate = Certificate.objects.filter(certificate_id=certificate_id).select_related('event', 'member', 'event__category', 'event__venue').first()
+    is_valid = certificate is not None
+    context = {
+        'certificate': certificate,
+        'is_valid': is_valid,
+        'certificate_id_str': str(certificate_id),
+    }
+    return render(request, 'certificate/verify.html', context)
+
+
+@login_required
+def my_certificates(request):
+    """
+    Participant credential wallet displaying all earned certificates.
+    """
+    user_email = request.user.email
+    certificates = Certificate.objects.filter(
+        Q(user=request.user) | (Q(member__email=user_email) & ~Q(member__email=''))
+    ).select_related('event', 'member').distinct().order_by('-issued_at')
+    
+    return render(request, 'certificate/my_certificates.html', {
+        'certificates': certificates
+    })
+
+
+def download_certificate_pdf(request, certificate_id):
+    """
+    Direct download endpoint for certificate PDF.
+    """
+    certificate = get_object_or_404(Certificate, certificate_id=certificate_id)
+    if not certificate.pdf_file:
+        host_url = request.build_absolute_uri('/')
+        generate_certificate_pdf(certificate, host_url=host_url)
+        certificate.save()
+
+    try:
+        return FileResponse(certificate.pdf_file.open('rb'), content_type='application/pdf', as_attachment=True, filename=f"Certificate_{certificate.event.name[:20]}_{certificate.member.name}.pdf")
+    except Exception:
+        return redirect(certificate.pdf_file.url)
+
+
+@login_required
+def generate_event_certificates(request, event_id):
+    """
+    Admin/Organizer trigger to bulk-generate certificates for all attended participants of a completed event.
+    """
+    event = get_object_or_404(Event, pk=event_id)
+    
+    is_organizer = (
+        request.user.is_staff or 
+        request.user.is_superuser or 
+        event.organizers.filter(id=request.user.id).exists() or
+        getattr(request.user, 'profile', None) and request.user.profile.role in ['admin', 'organizer']
+    )
+    if not is_organizer:
+        raise PermissionDenied("Only event coordinators and administrators can issue certificates.")
+
+    if event.status not in [Event.EventStatus.COMPLETED, 'Completed']:
+        messages.error(request, f"Certificates can only be generated after an event is marked as 'Completed'. Current status: {event.status}")
+        return redirect('event_details', pk=event.id)
+
+    if request.method == 'POST':
+        form = CertificateBulkGenerateForm(request.POST)
+        if form.is_valid():
+            cert_type = form.cleaned_data['certificate_type']
+            host_url = request.build_absolute_uri('/')
+            
+            try:
+                from .tasks import bulk_generate_certificates_task
+                bulk_generate_certificates_task.delay(event.id, cert_type, host_url)
+                messages.success(request, f"Certificate generation task initiated in background for '{event.name}' ({cert_type}).")
+            except Exception:
+                from .tasks import bulk_generate_certificates_task
+                result = bulk_generate_certificates_task(event.id, cert_type, host_url)
+                messages.success(request, f"Certificates generated successfully: {result}")
+            
+            return redirect('event_details', pk=event.id)
+    else:
+        form = CertificateBulkGenerateForm()
+
+    attended_count = Ticket.objects.filter(event=event, status__in=[Ticket.TicketStatus.USED, 'Used', 'Present']).count()
+    if attended_count == 0:
+        attended_count = Attendance.objects.filter(event=event, status=Attendance.AttendanceStatus.PRESENT).count()
+
+    existing_certs = Certificate.objects.filter(event=event).count()
+
+    return render(request, 'certificate/generate_certificates.html', {
+        'event': event,
+        'form': form,
+        'attended_count': attended_count,
+        'existing_certs': existing_certs,
+    })
+
+
+# ==========================================================================
+# TEAM REGISTRATION & HACKATHON LEADERBOARD VIEWS
+# ==========================================================================
+
+@login_required
+def create_team(request, event_id):
+    """
+    Allows a participant/leader to create a team for a team-based event.
+    """
+    event = get_object_or_404(Event, pk=event_id)
+    if not event.is_team_event:
+        messages.error(request, f"'{event.name}' is an individual event and does not support team registration.")
+        return redirect('event_details', pk=event.id)
+
+    existing_membership = TeamMembership.objects.filter(
+        team__event=event,
+        user=request.user,
+        status='Joined'
+    ).first()
+    if existing_membership:
+        messages.warning(request, f"You are already a member of team '{existing_membership.team.team_name}' for this event.")
+        return redirect('team_detail', team_id=existing_membership.team.id)
+
+    if request.method == 'POST':
+        form = TeamForm(request.POST)
+        if form.is_valid():
+            team = form.save(commit=False)
+            team.event = event
+            team.team_leader = request.user
+            team.save()
+
+            member, _ = Member.objects.get_or_create(
+                event=event,
+                user=request.user,
+                defaults={
+                    'name': request.user.get_full_name() or request.user.username,
+                    'email': request.user.email or f"{request.user.username}@example.com",
+                    'phone': getattr(getattr(request.user, 'profile', None), 'phone', '') or 'N/A',
+                    'department': 'General',
+                    'role': 'Participant',
+                    'status': 'Active'
+                }
+            )
+
+            TeamMembership.objects.create(
+                team=team,
+                user=request.user,
+                member=member,
+                status='Joined'
+            )
+
+            team.check_and_update_registration()
+            if team.status == Team.TeamStatus.REGISTERED:
+                ticket, _ = Ticket.objects.get_or_create(
+                    member=member,
+                    event=event,
+                    defaults={'team': team}
+                )
+                if not ticket.team:
+                    ticket.team = team
+                    ticket.save()
+                if not ticket.qr_code:
+                    generate_ticket_qr(ticket)
+                    generate_ticket_pdf(ticket)
+                    ticket.save()
+
+            messages.success(request, f"Team '{team.team_name}' created successfully! Share your Team Code: {team.team_code}")
+            return redirect('team_detail', team_id=team.id)
+    else:
+        form = TeamForm()
+
+    return render(request, 'team/team_create.html', {
+        'event': event,
+        'form': form
+    })
+
+
+@login_required
+def team_detail(request, team_id):
+    """
+    Dashboard for a team showing members, invite code, status, and tickets.
+    """
+    team = get_object_or_404(Team.objects.select_related('event', 'team_leader'), pk=team_id)
+    memberships = team.memberships.select_related('user', 'member').filter(status='Joined')
+    is_leader = (team.team_leader == request.user)
+    is_member = memberships.filter(user=request.user).exists()
+    is_staff = request.user.is_staff or getattr(request.user, 'profile', None) and request.user.profile.role in ['admin', 'organizer']
+
+    if not (is_member or is_staff):
+        raise PermissionDenied("You are not authorized to view this team's private dashboard.")
+
+    member_ids = [m.member_id for m in memberships if m.member_id]
+    tickets = Ticket.objects.filter(event=team.event, member_id__in=member_ids).select_related('member')
+
+    return render(request, 'team/team_detail.html', {
+        'team': team,
+        'memberships': memberships,
+        'is_leader': is_leader,
+        'is_staff': is_staff,
+        'tickets': tickets,
+        'min_size': team.event.min_team_size or 1,
+        'max_size': team.event.max_team_size or 4,
+    })
+
+
+@login_required
+def join_team(request, event_id=None):
+    """
+    Allows a participant to join a team via team code.
+    """
+    event = get_object_or_404(Event, pk=event_id) if event_id else None
+    initial_code = request.GET.get('code', '')
+
+    if request.method == 'POST':
+        form = TeamJoinForm(request.POST)
+        if form.is_valid():
+            code = form.cleaned_data['team_code']
+            team_query = Team.objects.select_related('event').filter(team_code=code)
+            if event:
+                team_query = team_query.filter(event=event)
+            team = team_query.first()
+
+            if not team:
+                messages.error(request, f"Invalid team invite code '{code}'. Please check with your team leader.")
+                return render(request, 'team/team_join.html', {'form': form, 'event': event})
+
+            if team.event.status != Event.EventStatus.ACTIVE and team.event.status != 'Active':
+                messages.error(request, f"Registration for event '{team.event.name}' is closed.")
+                return redirect('event_details', pk=team.event.id)
+
+            max_size = team.event.max_team_size or 4
+            if team.member_count >= max_size:
+                messages.error(request, f"Team '{team.team_name}' has reached its maximum capacity of {max_size} members.")
+                return render(request, 'team/team_join.html', {'form': form, 'event': team.event})
+
+            existing = TeamMembership.objects.filter(team__event=team.event, user=request.user, status='Joined').first()
+            if existing:
+                if existing.team == team:
+                    messages.info(request, f"You are already a member of '{team.team_name}'.")
+                    return redirect('team_detail', team_id=team.id)
+                else:
+                    messages.error(request, f"You are already registered with team '{existing.team.team_name}' for this event.")
+                    return redirect('team_detail', team_id=existing.team.id)
+
+            member, _ = Member.objects.get_or_create(
+                event=team.event,
+                user=request.user,
+                defaults={
+                    'name': request.user.get_full_name() or request.user.username,
+                    'email': request.user.email or f"{request.user.username}@example.com",
+                    'phone': getattr(getattr(request.user, 'profile', None), 'phone', '') or 'N/A',
+                    'department': 'General',
+                    'role': 'Participant',
+                    'status': 'Active'
+                }
+            )
+
+            membership, _ = TeamMembership.objects.get_or_create(
+                team=team,
+                user=request.user,
+                defaults={'member': member, 'status': 'Joined'}
+            )
+            membership.member = member
+            membership.status = 'Joined'
+            membership.save()
+
+            is_registered = team.check_and_update_registration()
+            if is_registered:
+                for m_ship in team.memberships.filter(status='Joined').select_related('member', 'user'):
+                    if m_ship.member:
+                        t, _ = Ticket.objects.get_or_create(
+                            member=m_ship.member,
+                            event=team.event,
+                            defaults={'team': team}
+                        )
+                        if not t.team:
+                            t.team = team
+                            t.save()
+                        if not t.qr_code:
+                            generate_ticket_qr(t)
+                            generate_ticket_pdf(t)
+                            t.save()
+
+            messages.success(request, f"Welcome to team '{team.team_name}'! You have successfully joined.")
+            return redirect('team_detail', team_id=team.id)
+    else:
+        form = TeamJoinForm(initial={'team_code': initial_code})
+
+    return render(request, 'team/team_join.html', {
+        'form': form,
+        'event': event
+    })
+
+
+@login_required
+def leave_team(request, team_id):
+    """
+    Allows a member to leave a team or leader to disband/reassign.
+    """
+    team = get_object_or_404(Team, pk=team_id)
+    membership = TeamMembership.objects.filter(team=team, user=request.user).first()
+    if not membership:
+        messages.error(request, "You are not a member of this team.")
+        return redirect('event_details', pk=team.event.id)
+
+    event_id = team.event.id
+    if team.team_leader == request.user:
+        remaining = team.memberships.filter(status='Joined').exclude(user=request.user).first()
+        if remaining:
+            team.team_leader = remaining.user
+            team.save()
+            membership.delete()
+            messages.info(request, f"You left team '{team.team_name}'. Leadership transferred to {remaining.user.username}.")
+        else:
+            team.delete()
+            messages.info(request, f"Team '{team.team_name}' has been disbanded.")
+            return redirect('event_details', pk=event_id)
+    else:
+        membership.delete()
+        messages.info(request, f"You have left team '{team.team_name}'.")
+
+    team.check_and_update_registration()
+    return redirect('event_details', pk=event_id)
+
+
+def event_leaderboard(request, event_id):
+    """
+    Public / Participant leaderboard showing rankings and project links.
+    """
+    event = get_object_or_404(Event, pk=event_id)
+    teams = Team.objects.filter(event=event).select_related('team_leader').prefetch_related('memberships__user')
+
+    ranked_teams = list(teams.filter(rank__isnull=False).order_by('rank'))
+    unranked_teams = list(teams.filter(rank__isnull=True).order_by('team_name'))
+    all_teams = ranked_teams + unranked_teams
+
+    is_staff = request.user.is_authenticated and (
+        request.user.is_staff or 
+        request.user.is_superuser or 
+        event.organizers.filter(id=request.user.id).exists() or
+        getattr(request.user, 'profile', None) and request.user.profile.role in ['admin', 'organizer']
+    )
+
+    return render(request, 'team/leaderboard.html', {
+        'event': event,
+        'teams': all_teams,
+        'ranked_teams': ranked_teams,
+        'is_staff': is_staff,
+    })
+
+
+@login_required
+def manage_leaderboard(request, event_id):
+    """
+    Organizer / Staff view to assign rankings and update project links for teams.
+    """
+    event = get_object_or_404(Event, pk=event_id)
+    is_staff = (
+        request.user.is_staff or 
+        request.user.is_superuser or 
+        event.organizers.filter(id=request.user.id).exists() or
+        getattr(request.user, 'profile', None) and request.user.profile.role in ['admin', 'organizer']
+    )
+    if not is_staff:
+        raise PermissionDenied("Only event coordinators and staff can manage competition leaderboards.")
+
+    teams = Team.objects.filter(event=event).select_related('team_leader')
+
+    if request.method == 'POST':
+        for team in teams:
+            rank_val = request.POST.get(f'rank_{team.id}', '').strip()
+            link_val = request.POST.get(f'project_link_{team.id}', '').strip()
+            team.rank = int(rank_val) if rank_val.isdigit() else None
+            team.project_link = link_val
+            team.save()
+
+        messages.success(request, f"Leaderboard standings for '{event.name}' updated successfully!")
+        return redirect('event_leaderboard', event_id=event.id)
+
+    return render(request, 'team/manage_leaderboard.html', {
+        'event': event,
+        'teams': teams,
+    })
 
 

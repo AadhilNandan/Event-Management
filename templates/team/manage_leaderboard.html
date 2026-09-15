@@ -1,0 +1,81 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Manage Standings — {{ event.name }} | EventOS{% endblock %}
+
+{% block breadcrumbs %}
+<li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Home</a></li>
+<li class="breadcrumb-item"><a href="{% url 'event_list' %}">Events</a></li>
+<li class="breadcrumb-item"><a href="{% url 'event_details' event.id %}">{{ event.name|truncatechars:20 }}</a></li>
+<li class="breadcrumb-item"><a href="{% url 'event_leaderboard' event.id %}">Leaderboard</a></li>
+<li class="breadcrumb-item active" aria-current="page">Manage Standings</li>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="card shadow-sm border-0" style="border-radius: 16px;">
+        <div class="card-header bg-primary bg-gradient text-white p-4" style="border-top-left-radius: 16px; border-top-right-radius: 16px;">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h4 class="fw-bold mb-1"><i class="bi bi-pencil-square me-2"></i>Manage Competition Leaderboard</h4>
+                    <p class="mb-0 text-white-50 small">{{ event.name }} — Assign ranks and verify project links</p>
+                </div>
+                <a href="{% url 'event_leaderboard' event.id %}" class="btn btn-outline-light rounded-pill btn-sm">
+                    <i class="bi bi-arrow-left me-1"></i>View Standings
+                </a>
+            </div>
+        </div>
+
+        <div class="card-body p-4">
+            {% if teams %}
+            <form method="post">
+                {% csrf_token %}
+                <div class="table-responsive">
+                    <table class="table table-bordered align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 140px;">Rank (1, 2, 3...)</th>
+                                <th>Team Name & Leader</th>
+                                <th>Members</th>
+                                <th>Project / Demo Submission URL</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for team in teams %}
+                            <tr>
+                                <td>
+                                    <input type="number" name="rank_{{ team.id }}" class="form-control text-center fw-bold" placeholder="Rank" value="{{ team.rank|default:'' }}" min="1">
+                                </td>
+                                <td>
+                                    <strong class="text-dark">{{ team.team_name }}</strong>
+                                    <div class="text-muted small">Leader: {{ team.team_leader.username }}</div>
+                                </td>
+                                <td>
+                                    <span class="badge bg-light text-dark border">{{ team.member_count }} member(s)</span>
+                                </td>
+                                <td>
+                                    <input type="url" name="project_link_{{ team.id }}" class="form-control" placeholder="https://github.com/..." value="{{ team.project_link }}">
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center pt-3 border-top mt-3">
+                    <a href="{% url 'event_leaderboard' event.id %}" class="btn btn-outline-secondary rounded-pill px-4">
+                        Cancel
+                    </a>
+                    <button type="submit" class="btn btn-primary rounded-pill px-4 shadow-sm fw-semibold">
+                        <i class="bi bi-save me-1"></i>Save All Standings & Ranks
+                    </button>
+                </div>
+            </form>
+            {% else %}
+            <div class="text-center py-5 text-muted">
+                <p>No teams found to rank for this event.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

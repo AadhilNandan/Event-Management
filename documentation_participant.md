@@ -1,67 +1,110 @@
-# EventOS: Participant Portal Documentation
-### Technical System Documentation & User Guide for Student/Participant Accounts
+# Smart Event Planning Platform with Resource Coordination System
+### Participant & Student Portal Documentation
+**Powered by EventOS | Comprehensive User Guide for Students & Attendees**
 
 ---
 
 ## 1. Overview
-The **Participant Portal** on EventOS is designed to provide students and general attendees with a seamless, intuitive, and modern interface for browsing campus events, registering, tracking memberships, managing check-ins, and getting real-time support. It has been strictly isolated from organizer operations to ensure system integrity, speed, and privacy.
+Welcome to the **Participant Portal** for the **Smart Event Planning Platform with Resource Coordination System** (developed by **EventOS**)! This portal is specifically designed to provide students, guests, and campus attendees with a modern, responsive, and seamless experience for discovering exciting campus events, registering with a single click, accessing secure QR-enabled digital tickets, interacting with peers in event chatrooms, and personalizing their workspace.
 
 ---
 
-## 2. Key Features
+## 2. Key Features & How to Use Them
 
-### 2.1 Dynamic Attendee Dashboard
-*   **Active Event Schedule:** Real-time visibility into current and upcoming campus events.
-*   **Role-Filtered AI Insights:** Displays customized platform summaries (such as event schedules, category counts, and popularity diagnostics). Administrative budget calculations and vendor/contract metrics are completely hidden.
-*   **Engagement Tracking:** Live totals of categories, active events, and registered memberships.
+### 2.1 🔍 Event Discovery & Exploration
+* **Public Showcase & Search:** Browse active campus events categorized across Technology, Cultural Arts, Sports, Academic Seminars, and Workshops.
+* **Instant Global Search (`Ctrl+K` or `/`):** Press the shortcut key anywhere to open the search modal and quickly find events, categories, and announcements.
+* **Category Filtering:** Filter events by technical domains, cultural clubs, or high-priority tags.
+* **Event Detail Banners:** View comprehensive schedules, exact venue locations, capacity meters, organizer profiles, partner sponsors, downloadable attachments, and full event descriptions.
 
-### 2.2 Event Exploration & Sharing
-*   **Category Filtering:** Interactive filters to browse events by category (e.g., Tech, Social, Sports).
-*   **Event Details:** Rich detail pages featuring schedules, location venues, coordinate guides, and host descriptions.
-*   **Interactive QR Share Modal:** A built-in modal that renders event URLs client-side as high-contrast QR Codes. Attendees can copy the link or download the code as a PNG to share with peers.
+### 2.2 ✍️ Self-Registration & Waiting List Handling
+* **One-Click Registration:** Navigate to any active event and click **"Register Now"**. Fill in your department, academic year (1st, 2nd, 3rd, 4th Year, or Postgraduate), phone number, and emergency contact.
+* **Instant Ticket Issuance:** Once registered, a unique ticket ID (`TKT-XXXXXXXX`) is instantly assigned to your account with a verifiable digital QR code.
+* **Automatic Waiting List:** If an event has reached its maximum participant limit, you will be automatically enrolled in the **Waiting List** (`Pending` status). If a spot opens up and an organizer promotes your registration, you will receive confirmed status and ticket access immediately.
 
-### 2.3 Ticket & Check-in System
-*   **My Tickets Directory:** Lists all active and historical registered tickets.
-*   **QR Tickets:** Individual ticket views containing a secure, verified QR code containing a unique token UUID.
-*   **PDF Ticket Download:** One-click PDF download for tickets, styled cleanly for printing.
+### 2.3 🎫 "My Tickets" & High-Definition PDF Downloads
+* **My Tickets Portal (`/tickets/`):** Access all your confirmed event tickets in one central dashboard.
+* **High-Resolution QR Code:** Each ticket features a tamper-proof digital QR code containing a secure verification UUID. Present this QR code on your mobile phone or printout at the event registration desk.
+* **Printable PDF Ticket (`/tickets/<uuid>/pdf/`):** Download a branded, beautifully formatted PDF ticket containing:
+  * Event title, dates, and venue location.
+  * Participant name, department, and academic year.
+  * Unique registration number and ticket ID.
+  * Embedded high-contrast verification QR code.
+  * Entry instructions and campus guidelines.
 
-### 2.4 Personalization & Accessibility
-*   **HSL-swatch Theme Customizer:** Allows participants to toggle Dark Mode, select custom accent colors, change body fonts, toggle animations, and enable compact viewport adjustments.
-*   **Profile Management:** Update bio, phone, display name, and avatar images.
+### 2.4 🗓️ "Joined Events" & Activity History
+* **Joined Events View (`/joined-events/`):** View a streamlined list of all events you are actively participating in, organizing, or volunteering for.
+* **Event Group Chat Shortcut:** Jump directly into the live community chatroom for any event you are registered in.
+* **Event Status Indicators:** Track whether an event is `Upcoming`, `In Progress`, or `Completed`.
 
-### 2.5 EventOS AI Assistant
-*   **Real-time Helper:** A floating bubble assistant that acts as a personalized guide, fetching active registrations, recommending events, and formatting platform navigation links.
+### 2.5 💬 Direct Messaging & Community Event Chats
+* **Direct Messaging (1-on-1):** Message fellow students, event coordinators, or volunteers privately. View real-time message feeds and read receipts.
+* **Event Group Chats:** Join the live chatroom for your registered events to ask questions to organizers, collaborate on team activities, and receive live announcements.
+
+### 2.6 📢 Shareable QR Flyers & Social Promotion
+* **Interactive QR Share Modal:** Found on every event details page.
+* **Instant QR Generation:** Generates a high-contrast QR code pointing directly to the event's registration page.
+* **One-Click Flyer Download:** Download the QR code as a PNG image to share on WhatsApp groups, Instagram stories, or print as promotional flyers.
+* **Copy Link:** Easily copy the shareable event URL to your clipboard.
+
+### 2.7 🤖 EventOS AI Assistant
+* **Floating AI Companion:** Located in the bottom-right corner of every page.
+* **Context-Aware Assistance:** Ask the AI assistant about:
+  * *"What events am I registered for?"*
+  * *"Where is the AI Hackathon taking place?"*
+  * *"Are there any cultural events this weekend?"*
+  * *"How do I download my ticket?"*
+* **Smart Navigation Links:** The AI formats response links so you can click directly to open event pages or your ticket wallet.
+* **Resilient Offline Mode:** Continues to answer system questions accurately even if internet connectivity drops.
+
+### 2.8 🎨 Personalization & Accessibility Suite
+Customize the appearance of the platform to match your personal style and comfort by navigating to **Profile (`/profile/`)**:
+
+* **🌓 Color Mode:**
+  * `Light Mode` — Clean, crisp high-contrast layout.
+  * `Dark Mode` — Sleek, eye-friendly dark glassmorphism.
+  * `System Default` — Automatically syncs with your operating system theme.
+* **🎨 6 Vibrant Accent Colors:**
+  * 🟣 `Indigo` (Default)
+  * 🌊 `Ocean Blue`
+  * 🌿 `Teal`
+  * 🌸 `Rose`
+  * 🔮 `Violet`
+  * 🍃 `Emerald`
+* **🔤 Modern Typography Fonts:**
+  * `Plus Jakarta Sans`
+  * `Inter`
+  * `Poppins`
+  * `Outfit`
+* **📐 Border Radius Choices:**
+  * `Sharp (0px)`
+  * `Rounded (8px)`
+  * `Extra Rounded (16px)`
+* **⚡ Accessibility Controls:**
+  * `Compact Mode` — Denser information layout for desktop power users.
+  * `Animations Enabled` — Smooth UI transitions and micro-interactions.
+  * `Reduced Motion` — Disables rapid animations for improved visual comfort.
+
+### 2.9 📬 Contact & Support Ticket Desk
+* **Submit Inquiries (`/contact/`):** Submit questions, issue reports, or suggestions directly to campus administrators.
+* **Authenticated Tracking:** Inquiries submitted while logged in are automatically linked to your student account for faster resolution.
 
 ---
 
-## 3. Libraries & Modules Used
+## 3. Privacy, Isolation & Security
 
-The participant portal interfaces with several backend and frontend libraries:
-
-### 3.1 Backend Dependencies (Python)
-*   **Django Core (v6.0.7):** Core MTV routing, session management, and template rendering.
-*   **ReportLab:** Generates high-fidelity ticket PDFs dynamically with vector layout bands, page numbers, and custom canvas parameters.
-*   **django-crispy-forms & crispy-bootstrap5:** Formats profile update forms with unified style attributes.
-
-### 3.2 Frontend Dependencies (HTML/CSS/JS)
-*   **Bootstrap 5 (CSS/JS):** Layout, cards, accordions, modals, and spacing utilities.
-*   **Bootstrap Icons (v1.11.1):** Dashboard, navigation, sidebar, and status indicator icons.
-*   **QRious.js (v4.0.2):** High-speed canvas-based QR Code generator library used in the share modal.
-*   **Marked.js:** Compiles and renders markdown event descriptions in real time.
+Your privacy and data security are strictly enforced:
+* **Administrative Isolation:** Financial ledgers, vendor contracts, internal budget allocations, and backend server configurations are completely restricted and hidden from participant views.
+* **Protected URLs:** Direct access attempts to administrative URLs automatically return a secure `403 Forbidden` response.
+* **Secure Authentication:** Passwords are encrypted using industry-standard PBKDF2 hashing algorithms with SHA256 hashes.
+* **CSRF Protection:** All form submissions are protected by Django CSRF validation tokens.
 
 ---
 
-## 4. UI/UX & Layout Design
+## 4. Quick Tips for Participants
 
-The participant interface uses modern, premium glassmorphism elements:
-*   **GPU-Accelerated Chatbot Transitions:** Smooth slide-and-scale toggles for the AI Chatbot window (`transform: translateY(25px) scale(0.95); opacity: 0` transitioning to `scale(1)`).
-*   **Pulsing Green Online Dot:** Keyframe breathing animation surrounding the chatbot online indicator.
-*   **Soft Color Indicators:** AI Insights utilize soft pastel boxes mapped by urgency level (`#FFFBEB` for amber warnings, `#ECFDF5` for green success alerts).
+> [!TIP]
+> **Save Your PDF Ticket Offline:** Download your ticket PDF to your phone beforehand so you can present your QR code at the entrance even without mobile data.
 
----
-
-## 5. Security & Access Rules
-Participants are locked out of all administrative, financial, and warehouse logistics operations:
-*   **Menu Redaction:** Sidebar links to Categories, Members, Venues, Resources, Vendors, Contracts, and Budgets are hidden.
-*   **Direct URL Blocks:** The backend checks `if not request.user.is_staff: raise PermissionDenied` on all administrative views. Entering administrative URLs directly redirects to a `403 Forbidden` page.
-*   **Action Filters:** All editing dropdowns, event creation buttons, and financial drawer links are completely removed from participant templates.
+> [!TIP]
+> **Check Event Announcements:** Organizers frequently post room updates and schedule adjustments in the Announcements section or Event Chat.

@@ -1,6 +1,8 @@
-# 🌐 EventOS — Complete Project Architecture & Codebase File Guide
+# 🌐 Smart Event Planning Platform with Resource Coordination System
+### Complete Project Architecture & Codebase File Guide
+**Powered by EventOS | Infosys Springboard Virtual Internship Project**
 
-This document provides a comprehensive, exhaustive walkthrough of every file, module, folder, and directory within the **EventOS (Event Management System)** repository. It outlines the architectural purpose, data flow, responsibilities, and interactions of every component in the codebase.
+This document provides a comprehensive, exhaustive walkthrough of every file, module, folder, and directory within the **Smart Event Planning Platform with Resource Coordination System (EventOS)** repository. It outlines the architectural purpose, data flow, responsibilities, and interactions of every component in the codebase.
 
 ---
 
@@ -34,7 +36,7 @@ This document provides a comprehensive, exhaustive walkthrough of every file, mo
 
 ## 1. High-Level System Architecture
 
-EventOS is built on the **Django MTV (Model-Template-View)** pattern, augmented with modern real-time AI, asynchronous background queues, and a RESTful API layer:
+The **Smart Event Planning Platform with Resource Coordination System** is built on the **Django MTV (Model-Template-View)** pattern, augmented with real-time AI intelligence, camera-based QR scanner verification, resource allocation engines, and a RESTful API layer:
 
 ```
                   +----------------------------------------------+
@@ -65,9 +67,9 @@ EventOS is built on the **Django MTV (Model-Template-View)** pattern, augmented 
                       /               |              \          \
                      v                v               v          v
          +---------------+    +---------------+  +----------+  +-------------------+
-         |  ORM / Models |    | AI Assistant  |  | Celery   |  | Template Engine   |
-         | (PostgreSQL / |    | (Google GenAI |  | (Redis / |  | (Django DTL +     |
-         |    SQLite)    |    | Gemini Flash) |  | Workers) |  |  Glassmorphic UI) |
+         |  ORM / Models |    | AI Assistant  |  | REST API |  | Template Engine   |
+         | (PostgreSQL / |    | (Google GenAI |  | (DRF     |  | (Django DTL +     |
+         |    SQLite)    |    | Gemini Flash) |  | Routers) |  |  Custom Themes)   |
          +---------------+    +---------------+  +----------+  +-------------------+
 ```
 
@@ -76,18 +78,18 @@ EventOS is built on the **Django MTV (Model-Template-View)** pattern, augmented 
 ## 2. Complete Directory & File Tree
 
 ```text
-Event-Management/
+Event Management/
 ├── .env.example                               # Safe template for environment variables
 ├── .gitignore                                 # Git rules for ignoring credentials, db, media & cache
 ├── Dockerfile                                 # Multi-stage production container definition
-├── docker-compose.yml                         # Orchestration for Django, PostgreSQL & Redis Celery
+├── docker-compose.yml                         # Orchestration for Django, PostgreSQL & Redis
 ├── entrypoint.sh                              # Docker runtime initialization & migration script
 ├── manage.py                                  # Django CLI management executable
 ├── requirements.txt                           # Pinned Python package dependencies
 ├── LICENSE                                    # MIT Open Source License
 ├── README.md                                  # Repository overview and onboarding guide
 ├── Software_Project_Documentation.md          # Technical SRS & system design specification
-├── documentation_admin.md                     # Administrator & Manager operations manual
+├── documentation_admin.md                     # Administrator & Coordinator operations manual
 ├── documentation_participant.md               # Attendee & Participant user guide
 │
 ├── EventManagement/                           # Core Django Project Module
@@ -106,14 +108,14 @@ Event-Management/
 │   ├── context_processors.py                  # Global template variables (unread msgs, theme, etc.)
 │   ├── decorators.py                          # RBAC permission decorators (@role_required, etc.)
 │   ├── forms.py                               # Form definitions with Crispy-Bootstrap5 layouts
-│   ├── models.py                              # Full database schema (17 interconnected models)
+│   ├── models.py                              # Full database schema (21 interconnected models)
 │   ├── serializers.py                         # DRF model serializers for JSON responses
 │   ├── signals.py                             # Automated profile creation & change audit signals
-│   ├── tasks.py                               # Celery asynchronous jobs (ticketing, emails)
-│   ├── tests.py                               # Comprehensive automated test suite (65+ tests)
+│   ├── tasks.py                               # Background task jobs (emails, reminders)
+│   ├── tests.py                               # Comprehensive automated test suite
 │   ├── urls.py                                # Complete app routing table (70+ URL patterns)
-│   ├── utils.py                               # Helper utilities (QR generator, PDF exports)
-│   ├── views.py                               # Business logic & controller views (2800+ lines)
+│   ├── utils.py                               # Helper utilities (QR generator, PDF exports, AI logic)
+│   ├── views.py                               # Business logic & controller views
 │   │
 │   ├── templatetags/                          # Custom Django Template Tag Library
 │   │   ├── __init__.py
@@ -121,23 +123,8 @@ Event-Management/
 │   │
 │   └── migrations/                            # Schema Version History & Data Migrations
 │       ├── 0001_initial.py                    # Base event, category, member tables
-│       ├── 0002_alter_member_year.py          # Member year field validation update
-│       ├── 0003_message.py                    # Direct messaging system
-│       ├── 0004_alter_message_options_and_more.py
-│       ├── 0005_member_user.py                # User ForeignKey association on Member
-│       ├── 0006_resource_sponsor_venue_and_more.py
-│       ├── 0007_vendor_ticket_contract.py     # Ticketing & Vendor management
-│       ├── 0008_budget_expense.py             # Financial tracking models
-│       ├── 0009_add_userprofile.py            # RBAC UserProfile model introduction
-│       ├── 0010_sponsor_contact_person_sponsor_description_and_more.py
-│       ├── 0011_budget_created_by_budget_is_active_budget_updated_at_and_more.py
-│       ├── 0012_alter_event_status_alter_event_visibility.py
-│       ├── 0013_remove_ticket_checked_in_at_and_more.py
-│       ├── 0014_alter_contract_vendor_alter_event_category_and_more.py
-│       ├── 0015_announcement.py               # Real-time announcement broadcasts
-│       ├── 0016_add_user_fk_to_contact.py     # Contact queries linked to auth Users
-│       ├── 0017_add_image_to_resource.py      # Resource inventory image upload support
-│       ├── 0018_update_roles_and_add_changelog.py # Enhanced 4-tier RBAC & RoleChangeLog audit
+│       ├── ...                                # Evolutionary schema migrations
+│       ├── 0018_update_roles_and_add_changelog.py # Standardized 4-tier RBAC & RoleChangeLog audit
 │       └── 0019_migrate_viewer_roles_to_participant.py # Legacy role migration
 │
 ├── static/                                    # Static Frontend Assets
@@ -153,8 +140,7 @@ Event-Management/
 │   └── images/
 │       ├── banner.jpg                         # Default hero banner
 │       ├── default-user.jpg                   # Default user profile avatar
-│       ├── logo.png                           # EventOS brand logo
-│       └── dashboard_preview.png              # UI preview badge
+│       └── logo.png                           # EventOS brand logo
 │
 ├── templates/                                 # HTML5 / Django Template Engine Views
 │   ├── base/                                  # Global Base Wrappers
@@ -166,7 +152,7 @@ Event-Management/
 │   ├── home/
 │   │   └── index.html                         # Public landing page with features & hero section
 │   ├── authentication/                        # Auth & Identity Flows
-│   │   ├── login.html                         # User sign-in with lockout notifications
+│   │   ├── login.html                         # User sign-in
 │   │   ├── register.html                      # New user self-registration
 │   │   ├── profile.html                       # User profile editor, preferences & security
 │   │   ├── password_reset.html                # Password reset request form
@@ -180,24 +166,15 @@ Event-Management/
 │   ├── event/                                 # Event Planning & Operations
 │   │   ├── event-list.html                    # Paginated event directory with filters
 │   │   ├── event-details.html                 # Comprehensive event overview & action tabs
-│   │   ├── create-event.html                  # Multi-step event creation form
+│   │   ├── create-event.html                  # Event creation form
 │   │   ├── edit-event.html                    # Event modification form
 │   │   ├── delete-event.html                  # Event cancellation confirmation modal
-│   │   ├── event-calendar.html                # Interactive FullCalendar event schedule
+│   │   ├── event-calendar.html                # Interactive event schedule
 │   │   ├── self-register.html                 # Participant public event enrollment
 │   │   ├── registration-success.html          # Registration confirmation with QR ticket
 │   │   ├── waiting-list.html                  # Overflow capacity waiting queue
-│   │   ├── qr-scanner.html                    # WebRTC camera attendee check-in scanner
+│   │   ├── qr-scanner.html                    # Webcam attendee check-in scanner
 │   │   └── partials/                          # Modular Sub-Components for Event Details
-│   │       ├── event-banner.html              # Hero image header & countdown timer
-│   │       ├── event-info.html                # Key event metadata (location, time, host)
-│   │       ├── event-stats.html               # Live attendance & capacity metrics
-│   │       ├── participant-list.html          # Enrolled member roster
-│   │       ├── timeline.html                  # Agenda timeline agenda schedule
-│   │       ├── gallery.html                   # Event photo gallery grid
-│   │       ├── resources.html                 # Allocated equipment & rooms
-│   │       ├── sponsor-card.html              # Brand partner badges
-│   │       └── budget-summary.html            # Financial overview widget
 │   ├── member/                                # Member & User Operations
 │   │   ├── member-list.html                   # Registered attendees & staff directory
 │   │   ├── member-details.html                # Individual member profile & event history
@@ -231,11 +208,13 @@ Event-Management/
 │   ├── sponsor/                               # Sponsor Partnerships
 │   │   ├── sponsor_list.html                  # Partner showcase & contribution tiers
 │   │   ├── create_sponsor.html                # Onboard sponsor form
-│   │   └── edit_sponsor.html                  # Update sponsor details
+│   │   ├── edit_sponsor.html                  # Update sponsor details
+│   │   └── delete_sponsor.html                # Delete sponsor confirmation
 │   ├── contract/                              # Legal & Vendor Contracts
 │   │   ├── contract_list.html                 # Contract registry with status filters
 │   │   ├── create_contract.html               # Draft contract form
-│   │   └── edit_contract.html                 # Modify contract terms
+│   │   ├── edit_contract.html                 # Modify contract terms
+│   │   └── delete_contract.html               # Remove contract confirmation
 │   ├── budget/                                # Financial & Expense Tracking
 │   │   ├── budget_list.html                   # Event budgets overview
 │   │   ├── budget_details.html                # Detailed expense breakdown vs allocated cap
@@ -244,17 +223,14 @@ Event-Management/
 │   ├── ticket/                                # Ticketing & Access Passes
 │   │   ├── ticket-list.html                   # Ticket roster & scan status
 │   │   ├── ticket-details.html                # Digital ticket pass with QR code
-│   │   ├── ticket_details.html                # Alternate ticket view
-│   │   └── checkin_scanner.html               # Dedicated ticket validation terminal
+│   │   └── ticket_details.html                # Alternate ticket view
 │   ├── announcement/                          # Broadcast Announcements
-│   │   ├── announcement_list.html             # Broadcast feed & priority filters
+│   │   ├── announcement_list.html             # Broadcast feed & audience filters
 │   │   ├── announcement_details.html          # Full announcement view
 │   │   ├── create_announcement.html           # Publish new broadcast form
-│   │   ├── edit_announcement.html             # Update broadcast
-│   │   └── delete_announcement.html           # Remove broadcast confirmation
+│   │   └── edit_announcement.html             # Update broadcast
 │   ├── chat/                                  # Real-time Communication
 │   │   ├── chat_dashboard.html                # Central messaging hub
-│   │   ├── chat_sidebar.html                  # Conversation list & active chats
 │   │   ├── direct_chat.html                   # One-on-one user messaging
 │   │   └── event_chat.html                    # Event-specific group discussion room
 │   ├── contact/
@@ -270,8 +246,9 @@ Event-Management/
 └── media/                                     # Dynamic User Uploads (Excluded from Git)
     ├── event_images/                          # Uploaded event banners
     ├── resource_images/                       # Resource/equipment photos
-    ├── profile_pics/                          # User avatars
-    └── ticket_qrs/                            # Generated QR code image files
+    ├── profile_photos/                        # User avatars
+    ├── ticket_qrs/                            # Generated QR code image files
+    └── ticket_pdfs/                           # Generated PDF ticket downloads
 ```
 
 ---
@@ -279,110 +256,34 @@ Event-Management/
 ## 3. Root Configuration & Deployment Files
 
 ### `manage.py`
-- **Purpose**: The primary command-line tool for the Django project.
-- **Responsibilities**:
-  - Sets the `DJANGO_SETTINGS_MODULE` environment variable to `EventManagement.settings`.
-  - Executes administrative commands like `runserver`, `migrate`, `makemigrations`, `createsuperuser`, `collectstatic`, and `test`.
+- **Purpose**: The primary CLI entry point for Django management commands (`runserver`, `migrate`, `makemigrations`, `createsuperuser`, `collectstatic`, `test`).
 
 ### `requirements.txt`
-- **Purpose**: Lists all third-party Python dependencies with fixed or compatible versions.
 - **Key Packages**:
-  - `Django>=5.2,<6.0`: Web framework.
-  - `django-crispy-forms` & `crispy-bootstrap5`: Form rendering with Bootstrap 5.
-  - `djangorestframework`: REST API serialisation and viewsets.
-  - `google-genai`: Official Google Gemini SDK for AI chatbot and automated event insights.
-  - `qrcode` & `Pillow`: QR code generation and image processing.
-  - `whitenoise`: Static file serving directly from Python/WSGI in production.
-  - `psycopg2-binary`: PostgreSQL database driver.
-  - `celery` & `redis`: Asynchronous background task workers and message broker.
-  - `python-dotenv`: Environment variable loader from `.env`.
+  - `Django`: Core web application framework.
+  - `django-crispy-forms` & `crispy-bootstrap5`: Form rendering with unified Bootstrap 5 styles.
+  - `djangorestframework`: REST API serialisation, ViewSets, and API routing.
+  - `google-generativeai`: Official Google Gemini SDK for conversational AI chatbot and contextual insights.
+  - `qrcode` & `Pillow`: High-resolution QR code generation and image processing.
+  - `ReportLab`: Programmatic generation of branded PDF tickets and financial audit sheets.
+  - `whitenoise`: Efficient static asset delivery.
+  - `psycopg2-binary`: PostgreSQL production database adapter.
+  - `python-dotenv`: Automated `.env` environment variable loader.
 
-### `Dockerfile`
-- **Purpose**: Defines the container image for running EventOS in containerized environments (Docker / Kubernetes).
-- **Structure**:
-  - Base image: `python:3.11-slim`.
-  - Installs OS-level dependencies (`libpq-dev`, `gcc`).
-  - Sets working directory to `/app`.
-  - Installs Python dependencies via `pip install -r requirements.txt`.
-  - Copies source code into container.
-  - Sets executable permissions on `entrypoint.sh`.
-  - Exposes port `8000`.
-
-### `docker-compose.yml`
-- **Purpose**: Orchestrates multi-container local and production deployment.
-- **Services Defined**:
-  1. `db`: PostgreSQL 15 Alpine database with persistent volume `postgres_data`.
-  2. `redis`: Redis 7 Alpine cache and message broker on port `6379`.
-  3. `web`: Django WSGI web application on port `8000`.
-  4. `celery_worker`: Celery background worker process executing background queues.
-
-### `entrypoint.sh`
-- **Purpose**: Automated runtime initialization script executed inside Docker containers.
-- **Responsibilities**:
-  - Waits for PostgreSQL database socket availability before starting.
-  - Automatically runs `python manage.py migrate` to ensure database schema is up-to-date.
-  - Runs `python manage.py collectstatic --no-input` to compile static assets.
-  - Boots Gunicorn WSGI server in production mode or Celery worker depending on passed arguments.
-
-### `.env.example`
-- **Purpose**: Template of environment variables for development and production setup.
-- **Content**: Demonstrates variable keys without sensitive values:
-  - `SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS`
-  - `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`
-  - `GEMINI_API_KEY`
-  - `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_PORT`
-  - `CELERY_BROKER_URL`
-
-### `.gitignore`
-- **Purpose**: Prevents secrets, environment files, runtime databases, user media, logs, and caches from being committed to Git.
-- **Ignored paths**: `.env`, `db.sqlite3`, `media/`, `staticfiles/`, `logs/`, `*.log`, `__pycache__/`, `venv/`, `.venv/`, `.vscode/`.
-
-### `LICENSE`
-- **Purpose**: Specifies legal licensing terms under the MIT Open Source License.
-
-### Documentation Files
-- `README.md`: High-level presentation, tech stack, quickstart guide, and feature highlights.
-- `Software_Project_Documentation.md`: Comprehensive engineering documentation covering functional requirements, system architecture, database ER diagrams, and user flows.
-- `documentation_admin.md`: Administrative manual detailing event approvals, user role assignments, budget allocations, and resource tracking.
-- `documentation_participant.md`: End-user guide for event discovery, self-registration, ticket downloads, and QR check-in.
+### Containerization & Deployment Files
+- `Dockerfile`: Multi-stage Python 3.11-slim container specification.
+- `docker-compose.yml`: Multi-service orchestration for web app and database services.
+- `entrypoint.sh`: Automated migration executor, static asset compiler, and WSGI launcher.
+- `.env.example`: Secure template for environment variable configuration.
 
 ---
 
 ## 4. Django Project Configuration Module (`EventManagement/`)
 
-### `EventManagement/__init__.py`
-- Exposes the `celery_app` instance so `@shared_task` decorators across apps bind automatically on application startup.
-
-### `EventManagement/settings.py`
-- **Purpose**: The central configuration file for the entire Django instance.
-- **Key Configurations**:
-  - **Environment Variables**: Uses `python-dotenv` to load `.env`.
-  - **Security**: Sets `SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS`, `CSRF_COOKIE_SECURE`, `SESSION_COOKIE_SECURE`, `SECURE_HSTS_SECONDS`.
-  - **Apps**: Registers Django core apps, `crispy_forms`, `crispy_bootstrap5`, `rest_framework`, and `event`.
-  - **Middleware**: WhiteNoise for static files, CSRF validation, Authentication, Session management, and Clickjacking protection.
-  - **Templates**: Configures Django template backend with global context processors (`unread_messages_processor`, `user_preferences`, `announcements_processor`).
-  - **Database Routing**: Dynamically toggles between PostgreSQL (when `DB_HOST` is provided) and local SQLite (`db.sqlite3`).
-  - **Static & Media**: Sets `STATIC_URL`, `STATICFILES_DIRS`, `STATIC_ROOT`, `MEDIA_URL`, and `MEDIA_ROOT`.
-  - **Email**: Uses console backend during local `DEBUG=True` and production SMTP when `DEBUG=False`.
-  - **Celery**: Configures `CELERY_BROKER_URL`, serializers, and synchronous fallback via `CELERY_TASK_ALWAYS_EAGER`.
-  - **Logging**: Rotating file logger (`logs/ems.log`) capped at 5MB with 5 backup rotations, alongside console logging.
-
-### `EventManagement/urls.py`
-- **Purpose**: Root URL configuration routing requests to sub-modules.
-- **Endpoints**:
-  - `/admin/`: Django built-in Administration Portal.
-  - `""`: Included routes from `event.urls`.
-  - Serves static and media files during local development.
-
-### `EventManagement/wsgi.py`
-- **Purpose**: WSGI entry point for synchronous web servers (e.g., Gunicorn, uWSGI).
-
-### `EventManagement/asgi.py`
-- **Purpose**: ASGI entry point for asynchronous protocol servers (e.g., Daphne, Uvicorn).
-
-### `EventManagement/celery.py`
-- **Purpose**: Configures the Celery distributed task queue application.
-- **Setup**: Binds settings from Django `settings.py` with namespace `CELERY` and automatically discovers tasks across installed applications.
+- **`settings.py`**: Central configuration file managing installed apps, middleware, template context processors, database routing (PostgreSQL/SQLite), authentication backends, and static/media roots.
+- **`urls.py`**: Root URL routing table linking the Django administration panel (`/admin/`), app endpoints, and static/media handling.
+- **`wsgi.py` / `asgi.py`**: Web server gateway interfaces for production deployment.
+- **`celery.py`**: Distributed background worker configuration.
 
 ---
 
@@ -390,302 +291,148 @@ Event-Management/
 
 ### 5.1 Models & Database Schema (`models.py`)
 
-`event/models.py` defines 17 interconnected relational database models:
+`event/models.py` defines 21 relational database models rooted in a robust `BaseModel` architecture:
 
 | Model Name | Description & Key Fields | Relationships |
 | :--- | :--- | :--- |
-| **`UserProfile`** | Extends Django `User` with 4-tier RBAC (`Superadmin`, `Admin`, `Event Manager`, `Participant`), bio, avatar, phone, dark mode preference, and failed login attempt trackers. | `OneToOneField(User)` |
-| **`RoleChangeLog`** | Security audit trail recording who modified a user's role, previous role, new role, timestamp, and optional reason. | `ForeignKey(User)` for changed user and changer |
-| **`Category`** | Classifies events (e.g., Tech, Workshop, Cultural, Sports) with slug and descriptions. | Parent to `Event` |
-| **`Venue`** | Event locations with capacity, address, contact information, amenities, and hourly rental rates. | Referenced by `Event` |
-| **`Event`** | Central entity with title, category, venue, dates, capacity, status (`Draft`, `Published`, `Ongoing`, `Completed`, `Cancelled`), visibility (`Public`, `Private`), registration deadlines, and banner image. | `ForeignKey(Category)`, `ForeignKey(Venue)`, `ForeignKey(User, host)` |
-| **`Member`** | Represents registered attendees enrolled in an event, with custom fields for department, academic year, and status (`Registered`, `Attended`, `Cancelled`). | `ForeignKey(Event)`, `ForeignKey(User)` |
-| **`Resource`** | Inventory items (Projectors, Audio Systems, Microphones, Chairs) with total stock, available units, resource type, and catalog image. | Assigned via `ResourceAllocation` |
-| **`ResourceAllocation`** | Intermediary mapping specific quantities of a `Resource` to an `Event` during a specific time block. | `ForeignKey(Event)`, `ForeignKey(Resource)` |
-| **`Vendor`** | External suppliers (Catering, Stage Lighting, Security) with services provided and contact details. | Linked via `Contract` |
-| **`Contract`** | Legal and financial agreements between an `Event` and a `Vendor` with contract value, signing date, and status (`Draft`, `Signed`, `Terminated`). | `ForeignKey(Event)`, `ForeignKey(Vendor)` |
-| **`Sponsor`** | Brand partners with sponsorship tier (`Platinum`, `Gold`, `Silver`, `Bronze`), monetary contributions, logo, and website link. | `ForeignKey(Event)` |
-| **`Ticket`** | Unique attendee access passes with QR code data hash, ticket number (`TKT-...`), seat number, price, and validation status (`Active`, `Used`, `Cancelled`). | `ForeignKey(Event)`, `ForeignKey(User)` |
-| **`Budget`** | Financial planning envelope for an event with allocated total cap. | `OneToOneField(Event)` |
-| **`Expense`** | Granular receipt logged against a `Budget` with amount, category, invoice attachment, and payment status. | `ForeignKey(Budget)` |
-| **`Announcement`** | Platform-wide or event-specific notifications with priority levels (`Low`, `Medium`, `High`, `Urgent`). | `ForeignKey(Event, optional)` |
-| **`Message`** | Communication system supporting direct 1-on-1 messages between users and event group chats. | `ForeignKey(User, sender)`, `ForeignKey(User, recipient)`, `ForeignKey(Event, group)` |
-| **`Contact`** | Inbound helpdesk queries submitted by users or site visitors with subject, message, and resolution status. | `ForeignKey(User, optional)` |
+| **`BaseModel`** (Abstract) | Provides standard auditing fields: `created_at`, `updated_at`, `created_by`, `updated_by`, `is_active`. | Base for all core models |
+| **`UserProfile`** | Extends Django `User` with 4-tier RBAC (`Admin`, `Organizer`, `Volunteer`, `Participant`), bio, phone, theme preferences (`light`, `dark`, `system`), 6 accent colors, 4 typography fonts, border radius, compact mode, animations, timezone, and language. | `OneToOneField(User)` |
+| **`RoleChangeLog`** | Permanent security audit trail recording user role transitions (`old_role` -> `new_role`), actor (`changed_by`), timestamp, and justification notes. | `ForeignKey(User)` |
+| **`Category`** | Event classifications with name, unique code, description, image thumbnail, priority (`High`, `Medium`, `Low`), and status (`Active`, `Inactive`). | Referenced by `Event` |
+| **`Venue`** | Campus venues with name, capacity, location, amenities, description, operational hours (`available_from`, `available_to`), image, and bookable status. | Referenced by `Event` |
+| **`Sponsor`** | Brand partners with name, corporate logo, website URL, contact person, email, phone, and description. | Many-to-Many with `Event` |
+| **`Event`** | Central operational entity with title, category, venue, start/end dates and times, capacity limit, registration deadline, banner, rich descriptions, operational requirements, status (`Active`, `Pending`, `Completed`, `Cancelled`), visibility (`Public`, `Private`), and waiting list toggle. | `ForeignKey(Category)`, `ForeignKey(Venue)`, `ManyToMany(Sponsor)`, `ManyToMany(User, organizers)` |
+| **`Member`** | Enrolled attendee or staff record with participant name, email, phone, department, academic year (1st–4th, PG), role (`Participant`, `Volunteer`, `Organizer`), registration number, UUID, emergency contact, check-in/out timestamps, and payment status. | `ForeignKey(Event)`, `ForeignKey(User)` |
+| **`Contact`** | Helpdesk and inquiry submissions with name, email, subject, message, submission timestamp, and optional link to authenticated user. | `ForeignKey(User, optional)` |
+| **`Message`** | Communication system supporting direct private messaging (1-on-1) and event-specific community chat channels with read receipts (`is_read`). | `ForeignKey(User, sender)`, `ForeignKey(User, recipient)`, `ForeignKey(Event)` |
+| **`Resource`** | Inventory assets (Equipment, Transportation, Staff, Other) with asset name, total stock quantity, description, and catalog photo. | Assigned via `ResourceAllocation` |
+| **`ResourceAllocation`** | Resource assignment mapping quantities of a `Resource` to a specific `Event`. | `ForeignKey(Event)`, `ForeignKey(Resource)` |
+| **`Ticket`** | Attendee access passes with UUID, ticket number (`TKT-XXXXXXXX`), QR code image, PDF file, issue/expiry dates, and status (`Active`, `Used`, `Cancelled`). | `ForeignKey(Member)`, `ForeignKey(Event)` |
+| **`Attendance`** | Verifiable entry log with check-in/out timestamps, status (`Present`, `Absent`), verifying staff user, and verification device info. | `ForeignKey(Event)`, `ForeignKey(Member)`, `ForeignKey(User, verified_by)` |
+| **`Vendor`** | External contractors with service category, contact person, email, phone, physical address, and 5-star performance rating. | Linked via `Contract` |
+| **`Contract`** | Commercial agreements between an `Event` and a `Vendor` with contract amount, agreement terms, start/end dates, status (`Pending`, `Active`, `Completed`, `Terminated`), and uploaded signed document. | `ForeignKey(Event)`, `ForeignKey(Vendor)` |
+| **`Budget`** | Financial budget allocation envelope assigned to an event. | `OneToOneField(Event)` |
+| **`Expense`** | Granular receipt logged against a `Budget` under Catering, AV, Decoration, Marketing, or Others, with invoice attachment and approval status (`approved`). | `ForeignKey(Budget)` |
+| **`EventImage`** | Multi-photo gallery images linked to an event with caption, display order, and cover photo flag. | `ForeignKey(Event)` |
+| **`EventAttachment`** | Downloadable files (PDFs, docs, brochures) attached to an event with auto-recorded file size and type. | `ForeignKey(Event)` |
+| **`Announcement`** | Targeted platform broadcasts with title, content, audience filter (`All`, `Admin`, `Organizer`, `Volunteer`, `Viewer`), and optional event link. | `ForeignKey(Event, optional)` |
 
 ---
 
-### 5.2 Views & Business Logic (`views.py`)
+## 5.2 Views & Business Logic (`views.py`)
 
-`event/views.py` contains all controller handlers and business logic:
-
-1. **Authentication & Identity**:
-   - `login_view()`: Handles credential authentication, account lockout after 5 consecutive failed attempts, and role-based redirects.
-   - `register_view()`: Onboards new users and creates an associated `UserProfile` defaulting to `Participant`.
-   - `logout_view()`: Terminates active user session.
-   - `profile_view()`: Enables users to update profile details, bio, avatar, change password, and toggle dark mode preference.
-
-2. **Dashboard & Analytics**:
-   - `dashboard()`: Comprehensive control room aggregating active events, participant counts, budget spending percentages, upcoming timelines, and dynamic AI Insights.
-
-3. **Artificial Intelligence Engine**:
-   - `ai_insights_view()`: Leverages Google Gemini Flash (`gemini-3.6-flash` / `gemini-1.5-flash`) to generate natural language strategic summaries, capacity alerts, and budget health checks. Features instant local rule-based fallback if offline.
-   - `ai_chat_assistant()`: Real-time conversational AI endpoint answering user queries regarding scheduled events, ticket statuses, room availability, and general FAQs.
-
-4. **Event Operations & Management**:
-   - `event_list()`: Searchable, filterable event catalogue.
-   - `event_details()`: Aggregated overview with tabs for timeline, sponsors, gallery, budget, and roster.
-   - `create_event()`, `edit_event()`, `delete_event()`: Protected CRUD actions guarded by role permissions.
-   - `event_calendar()`: FullCalendar JSON feed and visual calendar.
-   - `export_events_csv()`: Generates CSV export of scheduled events.
-
-5. **Ticketing & QR Check-In**:
-   - `self_register_event()`: Allows participants to enroll and automatically issues a QR ticket.
-   - `ticket_details()`: Displays printable ticket pass with scannable QR code.
-   - `qr_scanner_view()` & `api_validate_ticket()`: Camera-based live scanner endpoint that validates ticket hashes and checks in attendees in real time.
-
-6. **Role Management (RBAC)**:
-   - `role_management()`: Dedicated interface for Superadmins and Admins to inspect user tiers, promote/demote accounts, and review `RoleChangeLog` audit records.
-
-7. **Inventory & Resources**:
-   - `resource_list()`, `create_resource()`, `edit_resource()`, `delete_resource()`: Equipment inventory management with image uploads.
-   - `allocate_resource()`: Assigns quantities to events and decrements available pool.
-
-8. **Finances & Budgeting**:
-   - `budget_list()`, `budget_details()`, `create_budget()`, `create_expense()`: Real-time expense calculation against allocated limits.
-
-9. **Messaging & Broadcasts**:
-   - `chat_dashboard()`, `direct_chat()`, `event_chat()`, `send_direct_message()`, `send_event_message()`: Real-time communication system.
-   - `announcement_list()`, `create_announcement()`, `edit_announcement()`, `delete_announcement()`: Platform broadcasts.
+`event/views.py` orchestrates business logic across distinct domains:
+* **Authentication**: Login with role redirection, registration, profile editor, and password reset flows.
+* **Dashboard & AI Insights**: KPI aggregation, AI-driven contextual alerts, and registration status summaries.
+* **Resource Coordination**: Logistics asset catalogue and conflict-free allocation checks.
+* **Event Operations**: Full CRUD, one-click cloning (`duplicate_event`), administrative review (`approve_event`), interactive calendar API feed, and public self-registration (`event_self_register`).
+* **Ticketing & QR Verification**: Ticket wallet, PDF generation via ReportLab, live camera scanner (`qr_scanner_view`), and ticket validation API (`api_checkin`).
+* **Finances**: Budget initialization, expense logging, invoice uploads, and approval workflow (`approve_expense`).
+* **Vendor & Contract Relations**: Supplier directory, contract drafting, and performance rating updates.
+* **RBAC & User Administration**: User role assignments (`update_user_role`) and audit logging.
+* **Targeted Announcements & Messaging**: Audience-filtered bulletin publishing, 1-on-1 direct chat, and event group chatrooms.
+* **Global Search**: High-speed JSON autocomplete endpoint searching across all entities.
 
 ---
 
-### 5.3 RBAC Access Control Decorators (`decorators.py`)
+## 5.3 RBAC Access Control Decorators (`decorators.py`)
 
-`event/decorators.py` enforces server-side security at the view layer:
-
-- **`@role_required(allowed_roles)`**: Base decorator verifying that `request.user.userprofile.role` matches one of the permitted role strings. Automatically redirects unauthorized users to `403.html` with an explanatory message.
-- **`@superadmin_required`**: Restricts access exclusively to `Superadmin` or `is_superuser=True`.
-- **`@admin_or_superadmin_required`**: Allows access to `Superadmin` and `Admin`.
-- **`@manager_or_higher_required`**: Allows access to `Superadmin`, `Admin`, and `Event Manager`.
-- **`@participant_or_higher_required`**: Standard authenticated level for all active members.
+- **`@role_required(allowed_roles)`**: Verifies that `request.user.profile.role` matches allowed roles before permitting view execution. Unauthorized requests return `403 Forbidden`.
+- **`@admin_required`**: Restricts access exclusively to platform `Admin` users.
+- **`@organizer_required`**: Allows access to `Admin` and `Organizer` users.
+- **`@volunteer_required`**: Allows access to `Admin`, `Organizer`, and `Volunteer` users.
 
 ---
 
-### 5.4 Database Signals & Lifecycle Hooks (`signals.py`)
+## 5.4 Database Signals (`signals.py`)
 
-`event/signals.py` hooks into Django's ORM lifecycle:
-
-- **`post_save` on `User` (`create_or_save_user_profile`)**: Automatically instantiates a corresponding `UserProfile` with default `Participant` role whenever a new Django `User` is created.
-- **`pre_save` on `UserProfile` (`log_role_changes`)**: Detects role modifications and records a persistent entry into `RoleChangeLog` noting the actor, target, timestamp, and role transition.
+- **`create_user_profile` (`post_save` on `User`)**: Automatically initializes a `UserProfile` defaulting to `participant` whenever a new user registers.
+- **`log_role_change` (`pre_save` on `UserProfile`)**: Detects role modifications and creates a permanent entry in `RoleChangeLog`.
 
 ---
 
-### 5.5 Form Validation & Crispy Forms (`forms.py`)
+## 5.5 URL Routing Table (`urls.py`)
 
-`event/forms.py` defines form validation and Bootstrap 5 layouts:
-
-- `EventForm`: Event creation with category selector, venue binding, date-time pickers, and banner upload.
-- `UserProfileForm`: Profile avatar, bio, and contact information.
-- `ResourceForm`: Inventory creation including image upload field (`image`).
-- `ResourceAllocationForm`: Resource assignment with quantity constraints.
-- `BudgetForm` & `ExpenseForm`: Financial allocation and receipt attachments.
-- `TicketForm`: Seat assignment and price fields.
-- `ContractForm`: Vendor legal contract parameters.
-- `AnnouncementForm`: Priority selection and target event filtering.
-- `ContactForm`: Public contact and helpdesk query submission.
-
----
-
-### 5.6 URL Routing Table (`urls.py`)
-
-`event/urls.py` defines all application route endpoints:
-
-- **Auth**: `/login/`, `/register/`, `/logout/`, `/profile/`, `/password-reset/`
-- **Dashboard**: `/dashboard/`, `/api/ai-insights/`, `/api/ai-chat/`
-- **RBAC**: `/roles/manage/`
-- **Events**: `/events/`, `/events/create/`, `/events/<id>/`, `/events/<id>/edit/`, `/events/<id>/delete/`, `/events/calendar/`, `/events/<id>/register/`, `/events/export/csv/`
-- **Tickets**: `/tickets/`, `/tickets/<id>/`, `/tickets/scanner/`, `/api/tickets/validate/`
-- **Resources**: `/resources/`, `/resources/create/`, `/resources/<id>/edit/`, `/resources/<id>/delete/`, `/resources/allocate/`
-- **Venues**: `/venues/`, `/venues/create/`, `/venues/<id>/`, `/venues/<id>/edit/`, `/venues/<id>/delete/`
-- **Vendors & Contracts**: `/vendors/`, `/contracts/`
-- **Budgets & Expenses**: `/budgets/`, `/budgets/<id>/`, `/budgets/create/`, `/budgets/<id>/expense/create/`
-- **Announcements**: `/announcements/`, `/announcements/create/`
-- **Chat**: `/chat/`, `/chat/direct/<user_id>/`, `/chat/event/<event_id>/`
-- **API**: `/api/v1/...` (REST endpoints)
-
----
-
-### 5.7 Global Context Processors (`context_processors.py`)
-
-Injected into every template render cycle:
-
-- `unread_messages_processor(request)`: Computes unread direct and event message counts for the active user to display badge indicators in the top navbar.
-- `user_preferences(request)`: Injects theme preferences (dark mode vs light mode) based on the user's `UserProfile.dark_mode`.
-- `announcements_processor(request)`: Queries high-priority active announcements to render alert banners across pages.
-
----
-
-### 5.8 Admin Portal Customization (`admin.py`)
-
-`event/admin.py` registers all 17 models into the Django Administration site with search fields, list filters, ordering, and inline editing for models like `UserProfile`, `Event`, `Member`, and `Ticket`.
-
----
-
-### 5.9 Application Initialization (`apps.py`)
-
-`event/apps.py` configures the application name `event` and overrides `ready()` to import `event.signals`, ensuring database lifecycle hooks connect on startup.
-
----
-
-### 5.10 Celery Asynchronous Workers (`tasks.py`)
-
-`event/tasks.py` defines asynchronous background worker jobs:
-
-- `send_event_reminder_email_task(event_id)`: Asynchronously emails registered participants 24 hours prior to event commencement.
-- `generate_ticket_qr_task(ticket_id)`: Background generation and storage of high-resolution QR codes for issued tickets.
-- `cleanup_expired_drafts_task()`: Periodic maintenance job removing abandoned draft events.
-
----
-
-### 5.11 REST API ViewSets & Serializers (`api_views.py`, `serializers.py`)
-
-- `serializers.py`: Serializes Django models (`Event`, `Category`, `Venue`, `Member`, `Ticket`, `Resource`) into JSON with nested relationship data and field validations.
-- `api_views.py`: DRF `ModelViewSet` and `APIView` endpoints supporting programmatic data exchange and mobile integrations with token/session authentication.
-
----
-
-### 5.12 Utility Helpers & Generators (`utils.py`)
-
-- `generate_qr_code(data_string)`: Utilizes `qrcode` to generate PNG QR codes saved into `media/ticket_qrs/`.
-- `render_to_pdf(template_src, context_dict)`: Converts HTML templates into PDF documents for ticket passes and expense summaries.
-- `send_html_email(subject, template, context, recipient_list)`: Helper for dispatching formatted multipart HTML notification emails.
-
----
-
-### 5.13 Comprehensive Automated Test Suite (`tests.py`)
-
-`event/tests.py` contains over 1,000 lines of automated unit and integration tests:
-
-- **Authentication & RBAC Tests**: Verifies role permissions, unauthorized access prevention (403), login lockouts, and profile signal creation.
-- **Event Workflow Tests**: Covers event creation, capacity limits, waiting list overflow, and cancellation workflows.
-- **Ticketing & Scanner Tests**: Tests QR hash generation, double-checkin prevention, and invalid ticket rejections.
-- **Resource Allocation Tests**: Asserts that available stock correctly decrements upon allocation and returns on release.
-- **Budget & Financial Tests**: Verifies expense aggregation and budget overflow warnings.
-- **API Endpoint Tests**: Validates DRF JSON responses, status codes, and payload formats.
-
----
-
-### 5.14 Database Migration Pipeline (`migrations/`)
-
-The `event/migrations/` directory tracks the complete evolutionary history of the database schema:
-
-- `0001_initial` to `0008_budget_expense`: Incremental foundation of events, members, chat, venues, vendors, and budgets.
-- `0009_add_userprofile`: Introduction of the `UserProfile` RBAC model.
-- `0015_announcement`: Added broadcast notification model.
-- `0016_add_user_fk_to_contact`: Attached registered user accounts to contact submissions.
-- `0017_add_image_to_resource`: Added catalog image field to `Resource`.
-- `0018_update_roles_and_add_changelog`: Standardized the 4-tier RBAC (`Superadmin`, `Admin`, `Event Manager`, `Participant`) and introduced `RoleChangeLog`.
-- `0019_migrate_viewer_roles_to_participant`: Data migration converting legacy roles to `Participant`.
+Comprehensive URL routing structure:
+* **Public & Auth**: `/`, `/contact/`, `/login/`, `/logout/`, `/register/`, `/password-reset/`, `/profile/`
+* **Dashboard & Search**: `/dashboard/`, `/search/`, `/api/chat-assistant/`, `/api/profile/preferences/`
+* **Events**: `/event/`, `/event/create/`, `/event/<id>/`, `/event/<id>/edit/`, `/event/<id>/delete/`, `/event/<id>/duplicate/`, `/event/<id>/approve/`, `/event/<id>/register/`, `/event/calendar/`, `/api/events/calendar/`
+* **Members & Waitlist**: `/member/`, `/member/add/`, `/member/<id>/`, `/member/<id>/edit/`, `/member/<id>/delete/`, `/joined-events/`, `/completed-events/`, `/event/<id>/waiting-list/`, `/event/<id>/waiting-list/promote/<member_id>/`
+* **Tickets & Scanner**: `/tickets/`, `/tickets/<uuid>/`, `/tickets/<uuid>/pdf/`, `/tickets/<uuid>/reset/`, `/qr-scanner/`, `/attendance/`, `/api/checkin/`, `/api/attendance/`
+* **Venues & Logistics**: `/venue/`, `/venue/create/`, `/venue/<id>/`, `/venue/<id>/edit/`, `/venue/<id>/delete/`, `/resource/`, `/resource/create/`, `/resource/<id>/edit/`, `/resource/<id>/delete/`, `/resource/allocate/`, `/resource/allocation/<id>/delete/`
+* **Vendors & Contracts**: `/vendor/`, `/vendor/create/`, `/vendor/<id>/edit/`, `/vendor/<id>/delete/`, `/contract/`, `/contract/create/`, `/contract/<id>/edit/`, `/contract/<id>/delete/`
+* **Budgets & Expenses**: `/budget/`, `/budget/create/`, `/budget/<id>/`, `/budget/<id>/delete/`, `/expense/create/`, `/expense/<id>/approve/`, `/expense/<id>/delete/`
+* **Announcements**: `/announcement/`, `/announcement/create/`, `/announcement/<id>/`, `/announcement/<id>/edit/`, `/announcement/<id>/delete/`, `/announcement/<id>/unarchive/`
+* **Chat**: `/messages/`, `/messages/direct/<user_id>/`, `/messages/direct/<user_id>/send/`, `/events/<id>/chat/`, `/events/<id>/chat/send/`, `/events/<id>/chat/messages/`, `/messages/mark-read/<user_id>/`
+* **Role Governance**: `/users/roles/`, `/users/roles/<user_id>/update/`
+* **REST API**: `/api/categories/`, `/api/venues/`, `/api/events/`, `/api/members/`, `/api/vendors/`, `/api/budgets/`
 
 ---
 
 ## 6. Frontend Presentation Layer (`templates/`)
 
 All views are built with semantic HTML5, Django Template Language (DTL), and responsive Bootstrap 5:
-
-- **`templates/base/`**:
-  - `base.html`: Master layout template including CDN libraries (Bootstrap 5, Bootstrap Icons, Chart.js, FullCalendar), CSRF header handling, and interactive AI chat modal.
-  - `navbar.html`: Top bar with brand logo, search bar, live unread message counters, theme switcher, and profile dropdown.
-  - `sidebar.html`: Left navigation menu with dynamic permission badges and role-based visibility locks.
-  - `footer.html`: Global portal footer with links and versioning.
-  - `messages.html`: Auto-dismissing alerts for success, warning, and error flash messages.
-
-- **`templates/dashboard/dashboard.html`**:
-  - Central operational dashboard featuring KPI summary cards, animated attendance progress bars, upcoming schedule list, and the real-time AI Insights generator card.
-
-- **`templates/roles/role_management.html`**:
-  - User role assignment table allowing Superadmins and Admins to modify user permissions, view account creation dates, and inspect the chronological `RoleChangeLog` audit history.
-
-- **`templates/resource/`**:
-  - `resource_list.html`: Displays inventory cards featuring equipment thumbnail images, available stock badges, and allocation controls.
-  - `create_resource.html` & `edit_resource.html`: Form layouts supporting file uploads for equipment images.
-
-- **`templates/event/` & `templates/event/partials/`**:
-  - Modular sub-templates (`event-banner.html`, `event-info.html`, `event-stats.html`, `participant-list.html`, `timeline.html`, `gallery.html`, `resources.html`, `sponsor-card.html`, `budget-summary.html`) keeping event detail views maintainable and clean.
-  - `qr-scanner.html` & `templates/ticket/checkin_scanner.html`: Interactive WebRTC camera scanner for high-speed barcode validation at check-in desks.
+- **`templates/base/`**: Master shell (`base.html`), navigation (`navbar.html`), sidebar with RBAC visibility locks (`sidebar.html`), footer (`footer.html`), global search modal, and AI chat widget.
+- **`templates/dashboard/`**: Central command center with metric cards, AI Insights feed, and activity feeds.
+- **`templates/roles/`**: Role assignment matrix and audit history log.
+- **`templates/event/`**: Event directory, detail tabs, creation forms, calendar schedule, waitlist queue, and camera QR scanner.
+- **`templates/ticket/`**: Digital ticket cards, QR displays, and attendance verification screens.
+- **`templates/budget/` & `templates/vendor/`**: Financial ledgers, expense approval forms, supplier cards, and contract archives.
+- **`templates/chat/`**: Direct 1-on-1 chatrooms and event group messaging interfaces.
 
 ---
 
 ## 7. Static Assets & Styling Layer (`static/`)
 
-- **`static/css/style.css`**: The core design system defining CSS custom properties (color palettes, shadows, border radii, glassmorphism filters, typography, and card transitions).
-- **`static/css/dark-mode.css`**: Dark theme palette overrides applied when `data-theme="dark"` is active on the `<html>` root element.
-- **`static/css/dashboard.css`**: Layout grids, KPI metric cards, and responsive chart containers.
-- **`static/css/chat.css`**: Messaging interface styling for direct and event group chat bubble layouts.
-- **`static/css/forms.css`**: Custom styled form inputs, floating labels, select dropdowns, and file upload dropzones.
-- **`static/css/tables.css`**: Data table styling, hover states, pill badges, and pagination controls.
-- **`static/js/main.js`**: Core client-side JavaScript providing:
-  - Global `getCsrfToken()` helper for AJAX requests.
-  - Theme toggler persistence in `localStorage` and backend profile sync.
-  - Modal initialization and dynamic form validation handlers.
-  - Live AI chatbot message exchange.
+- **`static/css/style.css`**: Core design system with CSS custom properties (colors, typography, glassmorphism tokens, card elevations).
+- **`static/css/dark-mode.css`**: Dark mode theme variables and high-contrast dark overrides.
+- **`static/css/dashboard.css`**, **`forms.css`**, **`tables.css`**, **`chat.css`**: Component-specific modular stylesheets.
+- **`static/js/main.js`**: Dynamic client-side logic (CSRF helpers, theme switcher persistence, global search modal triggers, AI chat communications, and modal handlers).
 
 ---
 
-## 8. Media Storage (`media/`)
-
-The `media/` directory stores dynamic user-uploaded content (excluded from version control via `.gitignore`):
-
-- `event_images/`: Uploaded event cover photos and banner images.
-- `resource_images/`: Uploaded equipment, room, and hardware catalog photos.
-- `profile_pics/`: User profile avatars.
-- `ticket_qrs/`: Generated PNG QR codes containing signed verification tokens.
-
----
-
-## 9. Role-Based Access Control (RBAC) Permissions Matrix
-
-EventOS implements a 4-tier Role-Based Access Control system:
+## 8. Role-Based Access Control (RBAC) Permissions Matrix
 
 ```
 +---------------------------------------------------------------------------------------+
 |                                    PERMISSIONS MATRIX                                 |
 +----------------------+----------------+------------+------------------+---------------+
-| Feature / Action     |  Superadmin    |   Admin    |  Event Manager   |  Participant  |
+| Feature / Action     |     Admin      | Organizer  |    Volunteer     |  Participant  |
 +----------------------+----------------+------------+------------------+---------------+
-| Manage User Roles    |       ✅       |     ✅     |        ❌        |      ❌       |
-| View Audit Logs      |       ✅       |     ✅     |        ❌        |      ❌       |
-| System Settings      |       ✅       |     ❌     |        ❌        |      ❌       |
-| Create / Edit Events |       ✅       |     ✅     |        ✅        |      ❌       |
-| Delete Events        |       ✅       |     ✅     |   ✅ (Own Only)  |      ❌       |
-| Manage Resources     |       ✅       |     ✅     |        ✅        |      ❌       |
-| Manage Budgets       |       ✅       |     ✅     |        ✅        |      ❌       |
+| Manage User Roles    |       ✅       |     ❌     |        ❌        |      ❌       |
+| View Audit Logs      |       ✅       |     ❌     |        ❌        |      ❌       |
+| Create / Edit Events |       ✅       |     ✅     |        ❌        |      ❌       |
+| Duplicate / Approve  |       ✅       |     ✅     |        ❌        |      ❌       |
+| Resource Allocations |       ✅       |     ✅     |        ❌        |      ❌       |
+| Manage Budgets       |       ✅       |     ✅     |        ❌        |      ❌       |
+| Approve Expenses     |       ✅       |     ❌     |        ❌        |      ❌       |
+| Manage Vendors       |       ✅       |     ✅     |        ❌        |      ❌       |
 | Scan Attendee QRs    |       ✅       |     ✅     |        ✅        |      ❌       |
-| Publish Broadcasts   |       ✅       |     ✅     |        ✅        |      ❌       |
-| Register for Events  |       ✅       |     ✅     |        ✅        |      ✅       |
-| Download Own Tickets |       ✅       |     ✅     |        ✅        |      ✅       |
+| Publish Broadcasts   |       ✅       |     ✅     |        ❌        |      ❌       |
+| Self-Register Events |       ✅       |     ✅     |        ✅        |      ✅       |
+| Download PDF Tickets |       ✅       |     ✅     |        ✅        |      ✅       |
 | Direct & Group Chat  |       ✅       |     ✅     |        ✅        |      ✅       |
 | AI Assistant Access  |       ✅       |     ✅     |        ✅        |      ✅       |
+| Custom Styling Suite |       ✅       |     ✅     |        ✅        |      ✅       |
 +----------------------+----------------+------------+------------------+---------------+
 ```
 
 ---
 
-## 10. End-to-End Request & Data Flow
+## 9. End-to-End Request & Data Flow
 
-### Example Flow: Participant Registers for an Event & Receives a QR Ticket
-
-1. **User Action**: Participant clicks "Register" on `/events/4/register/`.
-2. **Routing**: `EventManagement/urls.py` routes request to `event/urls.py` -> `views.self_register_event`.
-3. **Permission Check**: `@login_required` verifies session identity.
-4. **Business Logic Execution**:
-   - `views.self_register_event` checks `Event.capacity` against registered `Member` count.
-   - If capacity is available, a new `Member` record is created.
-   - A `Ticket` record is generated with a unique ticket number (`TKT-4-XXXXXX`).
-5. **Utility Execution**: `utils.generate_qr_code` generates a QR PNG containing ticket verification metadata and saves it to `media/ticket_qrs/`.
-6. **Task Dispatch**: Celery task `send_event_reminder_email_task` is scheduled for 24 hours before event start.
-7. **Response Render**: Participant is redirected to `templates/event/registration-success.html` displaying their digital ticket pass and downloadable QR code.
+### Example Flow: Participant Self-Registers for an Event & Receives a QR Ticket
+1. **User Action**: Participant browses public event catalogue and clicks "Register" on `/event/3/register/`.
+2. **Routing**: Request is routed through `EventManagement/urls.py` -> `event/urls.py` -> `views.event_self_register`.
+3. **Authentication & Validation**: `@login_required` verifies active user session. Form validates academic year and contact details.
+4. **Capacity & Waitlist Check**:
+   - If event is at capacity (`members.count() >= max_participants`), member is enrolled with `status='Pending'` in the waiting list.
+   - If spots remain, member is enrolled with `status='Active'`.
+5. **Ticket Generation**: An `Active` member triggers automated creation of a `Ticket` record with a unique `ticket_number` (`TKT-XXXXXXXX`) and UUID token.
+6. **QR Code Encoding**: System generates a scannable QR code storing the ticket validation UUID.
+7. **Response & PDF Access**: User is redirected to `/registration-success/<uuid>/` where they can view their ticket pass or download a formatted PDF ticket generated via ReportLab.
+8. **Check-In Verification**: At event entrance, a Volunteer scans the ticket QR using `/qr-scanner/`, which calls `/api/checkin/`, validates the token, marks ticket status as `Used`, and logs an `Attendance` record with timestamp.
 
 ---
 
-*Document generated for EventOS (Event Management System) — Comprehensive Codebase & Architecture Guide.*
+*Document generated for Smart Event Planning Platform with Resource Coordination System (EventOS) — Comprehensive Architecture & Codebase Guide.*
